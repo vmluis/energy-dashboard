@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import { CsvParseError, parseReadingsCsv } from './csv'
+
+describe('parseReadingsCsv', () => {
+  it('parses an ISO timestamp header with decimal consumption', () => {
+    const readings = parseReadingsCsv(
+      ['timestamp,kwh', '2025-01-01T00:00:00Z,9.4', '2025-01-02T00:00:00Z,10.1'].join('\n'),
+    )
+
+    expect(readings).toHaveLength(2)
+    expect(readings[0]?.kwh).toBe(9.4)
+    expect(readings[0]?.timestamp.toISOString()).toBe('2025-01-01T00:00:00.000Z')
+  })
+
+  it('accepts semicolon separators with comma decimals', () => {
+    const readings = parseReadingsCsv(
+      ['date;consumption', '2025-02-01;12,5', '2025-02-02;8,25'].join('\n'),
+    )
+
+    expect(readings.map((reading) => reading.kwh)).toEqual([12.5, 8.25])
+  })
+
+  it('ignores blank lines, comments and a byte order mark', () => {
+    const readings = parseReadingsCsv(
+      ['\uFEFFtimestamp,kwh', '', '# exported from the meter', '2025-03-01,4'].join('\n'),
+    )
+
+    expect(readings).toHaveLength(1)
+  })
+
+  it('reports a missing column with the header line', () => {
+    expect(() => parseReadingsCsv('when,value\n2025-01-01,3')).toThrow(
+      /Line 1: The header needs a timestamp column/,
+    )
+  })
+
+  it('reports the line of a non-numeric reading', () => {
+    expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,oops')).toThrow(
+      /Line 2: "oops" is not a number/,
+    )
+  })
+
+  it('rejects negative consumption', () => {
+    expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,-2')).toThrow(/cannot be negative/)
+  })
+
+  it('rejects readings that are out of order', () => {
+    expect(() =>
+      parseReadingsCsv('timestamp,kwh\n2025-01-02,9\n2025-01-01,8'),
+    ).toThrow(/oldest to newest/)
+  })
+
+  it('rejects impossible calendar dates', () => {
+    expect(() => parseReadingsCsv('timestamp,kwh\n2025-02-30,9')).toThrow(/not a real calendar date/)
+  })
+
+  it('rejects an empty file and a header without readings', () => {
+    expect(() => parseReadingsCsv('   ')).toThrow(CsvParseError)
+    expect(() => parseReadingsCsv('timestamp,kwh')).toThrow(/header but no readings/)
+  })
+
+  it('rejects conversational dates that are not ISO 8601', () => {
+    expect(() => parseReadingsCsv('timestamp,kwh\n01/02/2025,9')).toThrow(/ISO 8601/)
+  })
+})
