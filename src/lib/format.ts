@@ -12,6 +12,13 @@ const currencyFormatter = new Intl.NumberFormat('en-IE', {
   currency: 'EUR',
 })
 
+const rateFormatter = new Intl.NumberFormat('en-IE', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 4,
+})
+
 const dateFormatter = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
@@ -35,6 +42,10 @@ export function formatNumber(value: number): string {
 
 export function formatCurrency(value: number): string {
   return currencyFormatter.format(value)
+}
+
+export function formatRate(value: number): string {
+  return rateFormatter.format(value)
 }
 
 export function formatDate(value: Date): string {

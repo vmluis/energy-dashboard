@@ -36,7 +36,7 @@ export function summarise(readings: readonly Reading[], tariff: Tariff): Summary
     totalKwh,
     energyCost,
     standingCost,
-    totalCost: energyCost + standingCost,
+    totalCost: costOf(totalKwh, days, tariff),
     days,
     averageKwhPerDay: totalKwh / days,
     first: first.timestamp,
@@ -51,14 +51,14 @@ export function monthlyTotals(readings: readonly Reading[], tariff: Tariff): Mon
     const year = reading.timestamp.getUTCFullYear()
     const month = reading.timestamp.getUTCMonth()
     const key = `${year}-${String(month).padStart(2, '0')}`
-    const dayKey = reading.timestamp.toISOString().slice(0, 10)
+    const day = utcDayKey(reading.timestamp)
     const entry = months.get(key)
 
     if (entry === undefined) {
-      months.set(key, { year, month, kwh: reading.kwh, days: new Set([dayKey]) })
+      months.set(key, { year, month, kwh: reading.kwh, days: new Set([day]) })
     } else {
       entry.kwh += reading.kwh
-      entry.days.add(dayKey)
+      entry.days.add(day)
     }
   }
 
@@ -68,9 +68,13 @@ export function monthlyTotals(readings: readonly Reading[], tariff: Tariff): Mon
       year: entry.year,
       month: entry.month,
       kwh: entry.kwh,
-      cost: entry.kwh * tariff.energyPerKwh + entry.days.size * tariff.standingChargePerDay,
+      cost: costOf(entry.kwh, entry.days.size, tariff),
       days: entry.days.size,
     }))
+}
+
+export function costOf(kwh: number, days: number, tariff: Tariff): number {
+  return kwh * tariff.energyPerKwh + days * tariff.standingChargePerDay
 }
 
 function sum(values: readonly number[]): number {
@@ -78,5 +82,9 @@ function sum(values: readonly number[]): number {
 }
 
 function countDays(readings: readonly Reading[]): number {
-  return new Set(readings.map((reading) => reading.timestamp.toISOString().slice(0, 10))).size
+  return new Set(readings.map((reading) => utcDayKey(reading.timestamp))).size
+}
+
+function utcDayKey(date: Date): string {
+  return date.toISOString().slice(0, 10)
 }
