@@ -33,3 +33,25 @@ Decisions:
 
 Next: daily view with a chart, keyboard-operable range controls and a table
 fallback, then period comparison and the editable tariff.
+
+## 2026-12-10 — Review follow-up
+
+A review of the merged slice found three defects worth fixing before the daily
+view builds on them.
+
+- A timestamp without an offset was parsed in the host timezone, so a reading
+  near midnight could land in a different month on a different machine.
+  Wall-clock timestamps are now read as UTC, which keeps the stamped date and
+  the bucket aligned; the README says so.
+- Duplicate timestamps were accepted and double counted. The parser now rejects
+  them with the failing line.
+- Cost and day-key logic lived in two places. Summary and monthly table both go
+  through `costOf` and `utcDayKey`, so a tariff change cannot make the footer
+  disagree with the rows.
+
+Deferred on purpose: splitting `App.tsx` before the daily view exists (the next
+slice will show where the boundary belongs), scoping the table CSS to a
+data-table class (comes with the comparison table), and automated axe or bundle
+budgets (both add dependencies and a lockfile update; queued with the chart).
+App tests now assert focus movement after a successful import and after an
+error.

@@ -5,9 +5,10 @@ monthly, meters record hourly, and the questions that matter sit in between:
 what did last month cost, which days moved the total, and what happened on the
 afternoon consumption doubled.
 
-This project is a client-side dashboard for that data. It imports a consumption
-file, shows daily and monthly series, compares two periods, and prices
-everything with an editable tariff.
+This is a client-side dashboard for that data. The current slice imports a CSV
+of meter readings, validates it, and summarises consumption and estimated cost
+by calendar month. The daily view, period comparison and editable tariff come
+next.
 
 ## Status
 
@@ -36,10 +37,15 @@ timestamp,kwh
 ```
 
 Semicolon files may use a comma as the decimal separator (`2025-01-01;9,4`).
-Readings must be ordered from oldest to newest; the parser rejects negative
-values, impossible dates and ambiguous formats instead of guessing. Days and
-months are bucketed by their UTC calendar date, so a dataset groups the same
-way on every machine.
+The header can also use `date`, `datetime` or `time` for the first column and
+`consumption` or `energy` for the second; blank lines and lines starting with
+`#` are ignored.
+
+Readings must be ordered from oldest to newest, with one timestamp per row.
+Negative values, impossible dates, repeated timestamps and ambiguous formats
+are rejected with the failing line instead of guessed. Timestamps without an
+offset are read as UTC wall-clock values, and days and months are bucketed by
+that UTC date, so a dataset groups the same way on every machine.
 
 ## Stack
 

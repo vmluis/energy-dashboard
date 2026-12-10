@@ -44,6 +44,18 @@ describe('parseReadingsCsv', () => {
     expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,-2')).toThrow(/cannot be negative/)
   })
 
+  it('reads a wall-clock timestamp without an offset as UTC', () => {
+    const readings = parseReadingsCsv('timestamp,kwh\n2025-03-31T23:30:00,1')
+
+    expect(readings[0]?.timestamp.toISOString()).toBe('2025-03-31T23:30:00.000Z')
+  })
+
+  it('rejects a repeated timestamp', () => {
+    expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,1\n2025-01-01,2')).toThrow(
+      /Line 3: This timestamp is repeated/,
+    )
+  })
+
   it('rejects readings that are out of order', () => {
     expect(() =>
       parseReadingsCsv('timestamp,kwh\n2025-01-02,9\n2025-01-01,8'),

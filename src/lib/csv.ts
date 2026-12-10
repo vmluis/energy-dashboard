@@ -65,12 +65,20 @@ export function parseReadingsCsv(text: string): Reading[] {
     const timestamp = parseTimestamp(rawDate, line.number)
     const kwh = parseKwh(rawKwh, delimiter, line.number)
 
+    if (previousTimestamp === timestamp.getTime()) {
+      throw new CsvParseError(
+        'This timestamp is repeated; each reading needs its own timestamp.',
+        line.number,
+      )
+    }
+
     if (previousTimestamp > timestamp.getTime()) {
       throw new CsvParseError(
         'Readings must be ordered from oldest to newest; sort the file before importing it.',
         line.number,
       )
     }
+
     previousTimestamp = timestamp.getTime()
 
     readings.push({ timestamp, kwh })
@@ -136,7 +144,13 @@ function parseTimestamp(raw: string, line: number): Date {
     throw new CsvParseError(`"${value}" is not a real calendar date.`, line)
   }
 
-  const parsed = new Date(value.replace(' ', 'T'))
+  // Wall-clock values without an offset are read as UTC so the stamped date
+  // and the calendar bucket stay aligned on every machine.
+  const normalised = value.replace(' ', 'T')
+  const hasTime = value.length > 10
+  const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)
+  const parsed = new Date(hasTime && !hasOffset ? `${normalised}Z` : normalised)
+
   if (Number.isNaN(parsed.getTime())) {
     throw new CsvParseError(`"${value}" could not be read as a date.`, line)
   }

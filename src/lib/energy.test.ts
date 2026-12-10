@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Reading, Tariff } from '../types'
-import { monthlyTotals, summarise } from './energy'
+import { costOf, monthlyTotals, summarise } from './energy'
 
 const tariff: Tariff = { energyPerKwh: 0.25, standingChargePerDay: 1 }
 
@@ -36,6 +36,10 @@ describe('summarise', () => {
 
   it('returns null for an empty dataset', () => {
     expect(summarise([], tariff)).toBeNull()
+  })
+
+  it('computes cost from consumption, days and tariff', () => {
+    expect(costOf(4, 2, tariff)).toBe(3)
   })
 })
 
