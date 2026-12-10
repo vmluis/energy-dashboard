@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: Docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required files
+        run: |
+          test -s README.md
+          test -s LICENSE
+      - name: Check for conflict markers
+        run: |
+          if git grep -nE '^(<<<<<<< |>>>>>>> )' -- '*.md'; then
+            echo "Resolve the conflict markers before merging."
+            exit 1
+          fi
