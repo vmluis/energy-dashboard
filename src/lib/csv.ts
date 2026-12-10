@@ -34,7 +34,7 @@ export function parseReadingsCsv(text: string): Reading[] {
   }
 
   const delimiter = header.text.includes(';') ? ';' : ','
-  const headerCells = splitRow(header.text, delimiter).map((cell) => cell.toLowerCase())
+  const headerCells = splitRow(header.text, delimiter, header.number).map((cell) => cell.toLowerCase())
 
   const dateIndex = headerCells.findIndex((cell) => DATE_HEADERS.has(cell))
   const kwhIndex = headerCells.findIndex((cell) => KWH_HEADERS.has(cell))
@@ -51,10 +51,18 @@ export function parseReadingsCsv(text: string): Reading[] {
   }
 
   const readings: Reading[] = []
-  let previousTimestamp = 0
+  let previousTimestamp: number | null = null
 
   for (const line of lines.slice(1)) {
-    const cells = splitRow(line.text, delimiter)
+    const cells = splitRow(line.text, delimiter, line.number)
+
+    if (cells.length > headerCells.length && cells.slice(headerCells.length).some((cell) => cell !== '')) {
+      throw new CsvParseError(
+        'This row has more cells than the header; check the separator or quote the field.',
+        line.number,
+      )
+    }
+
     const rawDate = cells[dateIndex]
     const rawKwh = cells[kwhIndex]
 
@@ -65,14 +73,14 @@ export function parseReadingsCsv(text: string): Reading[] {
     const timestamp = parseTimestamp(rawDate, line.number)
     const kwh = parseKwh(rawKwh, delimiter, line.number)
 
-    if (previousTimestamp === timestamp.getTime()) {
+    if (previousTimestamp !== null && previousTimestamp === timestamp.getTime()) {
       throw new CsvParseError(
         'This timestamp is repeated; each reading needs its own timestamp.',
         line.number,
       )
     }
 
-    if (previousTimestamp > timestamp.getTime()) {
+    if (previousTimestamp !== null && previousTimestamp > timestamp.getTime()) {
       throw new CsvParseError(
         'Readings must be ordered from oldest to newest; sort the file before importing it.',
         line.number,
@@ -87,7 +95,7 @@ export function parseReadingsCsv(text: string): Reading[] {
   return readings
 }
 
-function splitRow(row: string, delimiter: string): string[] {
+function splitRow(row: string, delimiter: string, line: number): string[] {
   const cells: string[] = []
   let current = ''
   let quoted = false
@@ -114,6 +122,10 @@ function splitRow(row: string, delimiter: string): string[] {
     } else {
       current += char
     }
+  }
+
+  if (quoted) {
+    throw new CsvParseError('A quoted field is not closed.', line)
   }
 
   cells.push(current.trim())

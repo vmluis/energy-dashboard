@@ -42,10 +42,11 @@ The header can also use `date`, `datetime` or `time` for the first column and
 `#` are ignored.
 
 Readings must be ordered from oldest to newest, with one timestamp per row.
-Negative values, impossible dates, repeated timestamps and ambiguous formats
-are rejected with the failing line instead of guessed. Timestamps without an
-offset are read as UTC wall-clock values, and days and months are bucketed by
-that UTC date, so a dataset groups the same way on every machine.
+Negative values, impossible dates, repeated timestamps, rows with more cells
+than the header and ambiguous formats are rejected with the failing line
+instead of guessed. Timestamps without an offset are read as UTC wall-clock
+values, and days and months are bucketed by that UTC date, so a dataset groups
+the same way on every machine.
 
 ## Stack
 

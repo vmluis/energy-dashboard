@@ -24,6 +24,7 @@ describe('App', () => {
     screen.getByText(/365 readings/)
     screen.getByRole('table', { name: 'Monthly totals' })
     screen.getByRole('rowheader', { name: 'January 2025' })
+    screen.getByRole('rowheader', { name: 'December 2025' })
     screen.getByText(/Cost estimated at/)
   })
 
@@ -37,6 +38,23 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Import another file' }))
 
     screen.getByRole('heading', { name: 'Start with your meter data' })
+    const input = screen.getByLabelText('Choose a CSV file')
+    await waitFor(() => expect(document.activeElement).toBe(input))
+  })
+
+  it('imports a valid file and moves focus to the result', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const file = new File(['timestamp,kwh\n2025-01-01,9\n2025-01-02,11\n'], 'readings.csv', {
+      type: 'text/csv',
+    })
+    await user.upload(screen.getByLabelText('Choose a CSV file'), file)
+
+    const results = await screen.findByRole('region', { name: 'readings.csv' })
+    await waitFor(() => expect(document.activeElement).toBe(results))
+    expect(screen.getAllByText('20.0 kWh')).toHaveLength(3)
+    screen.getByRole('rowheader', { name: 'January 2025' })
   })
 
   it('shows a specific error for an unusable file', async () => {

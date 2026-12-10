@@ -3,7 +3,14 @@ import type { ChangeEvent, DragEvent, RefObject } from 'react'
 import { createSampleYear } from './data/sample'
 import { CsvParseError, parseReadingsCsv } from './lib/csv'
 import { monthlyTotals, summarise } from './lib/energy'
-import { formatCurrency, formatDate, formatKwh, formatMonth, formatNumber } from './lib/format'
+import {
+  formatCurrency,
+  formatDate,
+  formatKwh,
+  formatMonth,
+  formatNumber,
+  formatRate,
+} from './lib/format'
 import type { Reading, Tariff } from './types'
 
 const TARIFF: Tariff = {
@@ -261,8 +268,8 @@ function Results({ readings, source, tariff, sectionRef, onReset }: ResultsProps
       </dl>
 
       <p className="results__note">
-        Cost estimated at {formatCurrency(tariff.energyPerKwh)} per kWh plus{' '}
-        {formatCurrency(tariff.standingChargePerDay)} per day.
+        Cost estimated at {formatRate(tariff.energyPerKwh)} per kWh plus{' '}
+        {formatRate(tariff.standingChargePerDay)} per day.
       </p>
 
       <div className="table-wrap" role="region" aria-label="Monthly totals table" tabIndex={0}>

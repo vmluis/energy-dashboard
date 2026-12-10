@@ -49,9 +49,20 @@ view builds on them.
   through `costOf` and `utcDayKey`, so a tariff change cannot make the footer
   disagree with the rows.
 
+The review also found parser gaps: cells beyond the header were silently
+dropped, so a comma-decimal file read as 9 instead of 9.4, and an unclosed
+quote was accepted. Both are line-numbered errors now. Long file names could
+push the 360px layout sideways, so they wrap, and the tariff note keeps four
+decimals so the stated rates reproduce the total.
+
+Still open: the standing charge counts days with readings, not elapsed days, so
+a sparse export undercharges the fixed term. Fixing it means deciding whether
+months without readings appear in the table with their standing charge; that
+lands with the daily view, which makes gaps visible.
+
 Deferred on purpose: splitting `App.tsx` before the daily view exists (the next
 slice will show where the boundary belongs), scoping the table CSS to a
 data-table class (comes with the comparison table), and automated axe or bundle
 budgets (both add dependencies and a lockfile update; queued with the chart).
-App tests now assert focus movement after a successful import and after an
-error.
+App tests now assert focus movement after a successful import, after an error
+and after clearing the dataset.

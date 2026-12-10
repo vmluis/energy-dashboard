@@ -353,6 +353,17 @@ h1 {
   gap: 1rem 2rem;
 }
 
+.results__header > div {
+  min-width: 0;
+}
+
+.results__header h2,
+.alert__detail,
+.alert__file,
+.loading {
+  overflow-wrap: anywhere;
+}
+
 .results__header h2 {
   margin: 0.35rem 0 0.15rem;
   font-family: var(--font-display);

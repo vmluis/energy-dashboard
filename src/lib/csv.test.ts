@@ -50,6 +50,24 @@ describe('parseReadingsCsv', () => {
     expect(readings[0]?.timestamp.toISOString()).toBe('2025-03-31T23:30:00.000Z')
   })
 
+  it('rejects a row with more cells than the header', () => {
+    expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,9,4')).toThrow(
+      /more cells than the header/,
+    )
+  })
+
+  it('rejects an unclosed quoted field', () => {
+    expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,"9.4')).toThrow(
+      /quoted field is not closed/,
+    )
+  })
+
+  it('accepts an epoch timestamp as the first reading', () => {
+    const readings = parseReadingsCsv('timestamp,kwh\n1970-01-01T00:00:00Z,1')
+
+    expect(readings[0]?.kwh).toBe(1)
+  })
+
   it('rejects a repeated timestamp', () => {
     expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,1\n2025-01-01,2')).toThrow(
       /Line 3: This timestamp is repeated/,

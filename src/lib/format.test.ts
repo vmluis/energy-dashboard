@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { formatCurrency, formatDate, formatKwh, formatMonth, formatNumber } from './format'
+import {
+  formatCurrency,
+  formatDate,
+  formatKwh,
+  formatMonth,
+  formatNumber,
+  formatRate,
+} from './format'
 
 describe('formatting', () => {
   it('formats consumption with one decimal and a unit', () => {
@@ -12,6 +19,11 @@ describe('formatting', () => {
 
   it('formats counts without decimals', () => {
     expect(formatNumber(1234.6)).toBe('1,235')
+  })
+
+  it('keeps the precision of tariff rates', () => {
+    expect(formatRate(0.2486)).toBe('€0.2486')
+    expect(formatRate(0.328)).toBe('€0.328')
   })
 
   it('formats dates and months in English', () => {
