@@ -32,6 +32,12 @@ const monthFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 })
 
+const shortDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  timeZone: 'UTC',
+})
+
 export function formatKwh(value: number): string {
   return `${kwhFormatter.format(value)} kWh`
 }
@@ -50,6 +56,10 @@ export function formatRate(value: number): string {
 
 export function formatDate(value: Date): string {
   return dateFormatter.format(value)
+}
+
+export function formatShortDate(value: Date): string {
+  return shortDateFormatter.format(value)
 }
 
 export function formatMonth(year: number, month: number): string {

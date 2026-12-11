@@ -5,24 +5,29 @@ monthly, meters record hourly, and the questions that matter sit in between:
 what did last month cost, which days moved the total, and what happened on the
 afternoon consumption doubled.
 
-This is a client-side dashboard for that data. The current slice imports a CSV
-of meter readings, validates it, and summarises consumption and estimated cost
-by calendar month. The daily view, period comparison and editable tariff come
-next.
+This is a client-side dashboard for that data. Import a CSV of meter readings
+and it validates the file line by line, summarises consumption and estimated
+cost by month, and breaks the same data down day by day with a chart and a
+table. Period comparison and an editable tariff come next.
 
 ## Status
 
-Early. Import, validation and the monthly summary are in place; the daily view,
-period comparison, anomaly notes and the editable tariff are next. The
-[development log](DEVELOPMENT_LOG.md) records decisions and what comes after.
+Early. Import, validation, the monthly summary and the daily view are in
+place; period comparison, anomaly notes and the editable tariff are next. The
+[development log](DEVELOPMENT_LOG.md) records decisions and what comes after,
+and [ADR 0001](docs/adr/0001-chart-layer.md) explains why the chart is drawn by
+hand instead of pulling in a charting library.
 
 ## What it does today
 
 - Imports a CSV of meter readings and validates it line by line, reporting the
   failing row instead of discarding the file.
 - Summarises consumption, estimated cost (energy plus standing charge), average
-  day and days covered.
-- Breaks the same numbers down by calendar month.
+  day and days with readings.
+- Breaks the same numbers down by calendar month, including months without
+  readings, because the standing charge covers every day in the range.
+- Shows a daily view with a chart, a 7/30/90-day range control and the full
+  range, plus the exact daily values in a table.
 - Keeps the file in the tab: no account, no upload, no backend.
 
 ## Data format
@@ -53,7 +58,9 @@ the same way on every machine.
 TypeScript, React and Vite. No backend: the dataset is local, a static build
 keeps deployment simple, and consumption data never leaves the browser. The
 CSV parser is a small hand-written module with its own tests, because the
-diagnostics (line numbers, specific reasons) are part of the product.
+diagnostics (line numbers, specific reasons) are part of the product. The daily
+chart is built from the layout engine rather than a charting dependency; the
+trade-off is recorded in [ADR 0001](docs/adr/0001-chart-layer.md).
 
 ## Development
 
@@ -78,9 +85,11 @@ request and on `main`.
 ## Accessibility
 
 The target is WCAG 2.2 AA. The import flow is keyboard-operable, focus moves to
-the result or the error after an import, errors are announced, the monthly data
-is a real table with row and column headers, and the scrollable table region is
-focusable. Chart controls will follow the same rules when the daily view lands.
+the result or the error after an import, and errors are announced. The daily
+range is a native radio group, so arrow keys switch it, the chart exposes a
+description of the window it draws, and the daily table holds the exact values
+behind a disclosure. Both data tables are real tables with row and column
+headers, and their scrollable regions are focusable.
 
 ## License
 

@@ -1,0 +1,280 @@
+/*
+ * Styles for the results view: the daily chart, its range control and the two
+ * data tables. Loaded after styles.css so these rules can refine the shared
+ * tokens and table defaults.
+ */
+
+.daily {
+  margin-top: 2.4rem;
+  padding-top: 1.8rem;
+  border-top: 1px solid var(--line);
+}
+
+.daily__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.1rem 2rem;
+}
+
+.daily__header > div {
+  min-width: 0;
+}
+
+.daily h3,
+.monthly h3 {
+  margin: 0.35rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.daily__summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.range {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.range__options {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.range__option {
+  position: relative;
+}
+
+.range__option span {
+  display: block;
+  padding: 0.42rem 0.7rem;
+  background: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.range__option span:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.range__option input:checked + span {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.range__option input:focus-visible + span {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  grid-template-rows: 15rem 1.2rem;
+  column-gap: 0.7rem;
+  margin-top: 1.8rem;
+  padding-top: 0.55rem;
+}
+
+.chart__axis {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__tick {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  line-height: 1;
+}
+
+.chart__tick:first-child {
+  transform: none;
+}
+
+.chart__plot {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  border-bottom: 1px solid var(--line-strong);
+  border-left: 1px solid var(--line-strong);
+}
+
+.chart__gridline {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--line);
+}
+
+.chart__bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+}
+
+.chart__slot {
+  display: flex;
+  flex: 1 1 0;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+}
+
+.chart__bar {
+  display: block;
+  width: 62%;
+  min-width: 1px;
+  background: var(--ink-soft);
+  border-radius: 1px 1px 0 0;
+  opacity: 0.78;
+}
+
+.chart__slot:hover .chart__bar {
+  opacity: 1;
+}
+
+.chart__bar--peak {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.chart__x {
+  position: relative;
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__x-label {
+  position: absolute;
+  top: 0.25rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.chart__x-label--start {
+  transform: none;
+}
+
+.chart__x-label--end {
+  transform: translateX(-100%);
+}
+
+.daily__peak {
+  margin: 0.9rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.daily-table {
+  margin-top: 1.4rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.daily-table summary {
+  color: var(--ink-soft);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.daily-table summary:hover {
+  color: var(--accent);
+}
+
+.daily-table .table-wrap {
+  margin-top: 1rem;
+}
+
+.monthly {
+  margin-top: 2.4rem;
+  padding-top: 1.8rem;
+  border-top: 1px solid var(--line);
+}
+
+.monthly__note {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.table__empty {
+  color: var(--muted);
+  font-style: italic;
+}
+
+@media (max-width: 760px) {
+  .daily__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chart {
+    grid-template-rows: 13rem 1.2rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .stat {
+    padding: 0.9rem;
+  }
+
+  .stat dd {
+    font-size: 1.3rem;
+  }
+
+  .range {
+    width: 100%;
+  }
+
+  .range__options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .range__option span {
+    text-align: center;
+  }
+
+  table {
+    font-size: 0.85rem;
+  }
+
+  th,
+  td {
+    padding: 0.55rem 0.35rem;
+  }
+
+  thead th {
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+  }
+}

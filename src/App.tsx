@@ -1,16 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ChangeEvent, DragEvent, RefObject } from 'react'
+import type { ChangeEvent, DragEvent } from 'react'
+import { Results } from './components/Results'
 import { createSampleYear } from './data/sample'
 import { CsvParseError, parseReadingsCsv } from './lib/csv'
-import { monthlyTotals, summarise } from './lib/energy'
-import {
-  formatCurrency,
-  formatDate,
-  formatKwh,
-  formatMonth,
-  formatNumber,
-  formatRate,
-} from './lib/format'
 import type { Reading, Tariff } from './types'
 
 const TARIFF: Tariff = {
@@ -213,102 +205,5 @@ export default function App() {
         </div>
       </footer>
     </>
-  )
-}
-
-interface ResultsProps {
-  readings: Reading[]
-  source: string
-  tariff: Tariff
-  sectionRef: RefObject<HTMLElement | null>
-  onReset: () => void
-}
-
-function Results({ readings, source, tariff, sectionRef, onReset }: ResultsProps) {
-  const summary = summarise(readings, tariff)
-  const months = monthlyTotals(readings, tariff)
-
-  if (summary === null) {
-    return null
-  }
-
-  return (
-    <section className="results" aria-labelledby="results-title" tabIndex={-1} ref={sectionRef}>
-      <header className="results__header">
-        <div>
-          <p className="eyebrow">Imported</p>
-          <h2 id="results-title">{source}</h2>
-          <p className="results__meta">
-            {formatNumber(readings.length)} readings · {formatDate(summary.first)} –{' '}
-            {formatDate(summary.last)}
-          </p>
-        </div>
-        <button type="button" className="button button--ghost" onClick={onReset}>
-          Import another file
-        </button>
-      </header>
-
-      <dl className="stats">
-        <div className="stat">
-          <dt>Consumption</dt>
-          <dd>{formatKwh(summary.totalKwh)}</dd>
-        </div>
-        <div className="stat">
-          <dt>Estimated cost</dt>
-          <dd>{formatCurrency(summary.totalCost)}</dd>
-        </div>
-        <div className="stat">
-          <dt>Average day</dt>
-          <dd>{formatKwh(summary.averageKwhPerDay)}</dd>
-        </div>
-        <div className="stat">
-          <dt>Days covered</dt>
-          <dd>{formatNumber(summary.days)}</dd>
-        </div>
-      </dl>
-
-      <p className="results__note">
-        Cost estimated at {formatRate(tariff.energyPerKwh)} per kWh plus{' '}
-        {formatRate(tariff.standingChargePerDay)} per day.
-      </p>
-
-      <div className="table-wrap" role="region" aria-label="Monthly totals table" tabIndex={0}>
-        <table>
-          <caption>Monthly totals</caption>
-          <thead>
-            <tr>
-              <th scope="col">Month</th>
-              <th scope="col" className="numeric">
-                Days
-              </th>
-              <th scope="col" className="numeric">
-                Consumption
-              </th>
-              <th scope="col" className="numeric">
-                Cost
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {months.map((month) => (
-              <tr key={`${month.year}-${month.month}`}>
-                <th scope="row">{formatMonth(month.year, month.month)}</th>
-                <td className="numeric">{formatNumber(month.days)}</td>
-                <td className="numeric">{formatKwh(month.kwh)}</td>
-                <td className="numeric">{formatCurrency(month.cost)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Total</th>
-              <td className="numeric">{formatNumber(summary.days)}</td>
-              <td className="numeric">{formatKwh(summary.totalKwh)}</td>
-              <td className="numeric">{formatCurrency(summary.totalCost)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-    </section>
   )
 }

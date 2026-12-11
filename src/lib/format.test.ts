@@ -6,6 +6,7 @@ import {
   formatMonth,
   formatNumber,
   formatRate,
+  formatShortDate,
 } from './format'
 
 describe('formatting', () => {
@@ -29,5 +30,6 @@ describe('formatting', () => {
   it('formats dates and months in English', () => {
     expect(formatDate(new Date('2025-01-01T12:00:00Z'))).toBe('1 Jan 2025')
     expect(formatMonth(2025, 6)).toBe('July 2025')
+    expect(formatShortDate(new Date('2025-01-01T12:00:00Z'))).toBe('1 Jan')
   })
 })

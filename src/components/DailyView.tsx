@@ -1,0 +1,126 @@
+import { useMemo, useState } from 'react'
+import { dailyTotals, dayNumber, lastDays } from '../lib/energy'
+import { formatCurrency, formatDate, formatKwh, formatNumber } from '../lib/format'
+import type { Reading, Tariff } from '../types'
+import { DailyChart } from './DailyChart'
+
+const RANGES = [
+  { value: '7', days: 7, label: 'Last 7 days' },
+  { value: '30', days: 30, label: 'Last 30 days' },
+  { value: '90', days: 90, label: 'Last 90 days' },
+  { value: 'all', days: 'all', label: 'Full range' },
+] as const
+
+type RangeValue = (typeof RANGES)[number]['value']
+
+interface DailyViewProps {
+  readings: Reading[]
+  tariff: Tariff
+}
+
+export function DailyView({ readings, tariff }: DailyViewProps) {
+  const [range, setRange] = useState<RangeValue>('30')
+  const daily = useMemo(() => dailyTotals(readings, tariff), [readings, tariff])
+
+  const first = daily[0]
+  const last = daily[daily.length - 1]
+  const selected = RANGES.find((option) => option.value === range) ?? RANGES[1]
+
+  if (first === undefined || last === undefined) {
+    return null
+  }
+
+  const windowDays = lastDays(daily, selected.days)
+  const rangeStart = dayNumber(first.date)
+  const rangeEnd = dayNumber(last.date)
+  const start = selected.days === 'all' ? rangeStart : Math.max(rangeStart, rangeEnd - (selected.days - 1))
+  const span = rangeEnd - start + 1
+  const totalKwh = windowDays.reduce((total, day) => total + day.kwh, 0)
+  const totalCost = windowDays.reduce((total, day) => total + day.cost, 0)
+  const peak = windowDays.reduce<(typeof windowDays)[number] | null>(
+    (best, day) => (best === null || day.kwh > best.kwh ? day : best),
+    null,
+  )
+
+  const chartLabel = `Bar chart of daily consumption for the ${selected.label.toLowerCase()}, ${formatDate(
+    windowDays[0]?.date ?? first.date,
+  )} to ${formatDate(last.date)}. Exact values in the daily table.`
+
+  return (
+    <section className="daily" aria-labelledby="daily-title">
+      <div className="daily__header">
+        <div>
+          <p className="eyebrow">Day by day</p>
+          <h3 id="daily-title">Daily consumption</h3>
+          <p className="daily__summary" aria-live="polite">
+            {formatNumber(windowDays.length)} days with readings · {formatKwh(totalKwh)} ·{' '}
+            {formatCurrency(totalCost)}
+          </p>
+        </div>
+
+        <fieldset className="range">
+          <legend className="visually-hidden">Daily range</legend>
+          <div className="range__options">
+            {RANGES.map((option) => (
+              <label key={option.value} className="range__option">
+                <input
+                  type="radio"
+                  name="daily-range"
+                  value={option.value}
+                  checked={range === option.value}
+                  onChange={() => setRange(option.value)}
+                  className="visually-hidden"
+                />
+                <span>{option.label}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+
+      <DailyChart days={windowDays} start={start} span={span} label={chartLabel} />
+
+      {peak !== null && peak.kwh > 0 && (
+        <p className="daily__peak">
+          Peak {formatKwh(peak.kwh)} on {formatDate(peak.date)}.
+        </p>
+      )}
+
+      <details className="daily-table">
+        <summary>Daily values ({formatNumber(windowDays.length)} rows)</summary>
+        <div className="table-wrap" role="region" aria-label="Daily values table" tabIndex={0}>
+          <table>
+            <caption className="visually-hidden">Daily values</caption>
+            <thead>
+              <tr>
+                <th scope="col">Day</th>
+                <th scope="col" className="numeric">
+                  Consumption
+                </th>
+                <th scope="col" className="numeric">
+                  Cost
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {windowDays.map((day) => (
+                <tr key={day.day}>
+                  <th scope="row">{formatDate(day.date)}</th>
+                  <td className="numeric">{formatKwh(day.kwh)}</td>
+                  <td className="numeric">{formatCurrency(day.cost)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Total</th>
+                <td className="numeric">{formatKwh(totalKwh)}</td>
+                <td className="numeric">{formatCurrency(totalCost)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </details>
+    </section>
+  )
+}
