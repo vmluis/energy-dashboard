@@ -66,3 +66,43 @@ data-table class (comes with the comparison table), and automated axe or bundle
 budgets (both add dependencies and a lockfile update; queued with the chart).
 App tests now assert focus movement after a successful import, after an error
 and after clearing the dataset.
+
+## 2026-12-11 — Daily view and the standing charge decision
+
+The daily view arrived with the two decisions it was blocking: how the fixed
+term is charged and where `App.tsx` splits.
+
+- The daily series groups readings by UTC day, with gaps kept as gaps. The view
+  offers the last 7, 30 or 90 days and the full range; the range is a native
+  radio group, so arrow keys switch it, and a polite live region summarises the
+  window after each change.
+- The chart is drawn with the layout engine: one column per calendar day, the
+  peak in accent, and dashed gridlines at a rounded step. A day without a
+  reading keeps its slot and stays empty, so a gap never reads as zero
+  consumption. See `docs/adr/0001-chart-layer.md` for why there is no charting
+  dependency.
+- The exact values sit in a daily table inside a disclosure, with the window
+  total. The chart itself is a single `role="img"` with a generated label, so it
+  is one announcement instead of 365 focus stops.
+- `App.tsx` keeps the import state machine. Results, the daily view and the
+  chart are separate components; that boundary is now obvious, which is why it
+  waited until the second view existed.
+
+Standing charge: the fixed term now covers every calendar day between the
+first and the last reading, inclusive, instead of only the days with a reading.
+Sparse exports were undercharged, and the daily view is exactly where those
+gaps became visible. Months without readings appear in the monthly table with
+no consumption and their days of standing charge; the table note says so. The
+summary stat is now "Days with readings", and the average still divides by days
+with readings so a gap does not flatter it.
+
+Verified locally: `pnpm typecheck` clean, 36 tests passing, `pnpm build` clean
+at 74.23 kB gzipped JS, and a headless browser pass at 1280 and 360 px with no
+page-level horizontal scrolling and no console errors. In that pass, arrow keys
+moved the range from 7 to 90 days, the chart label followed and the table grew
+to 90 rows.
+
+Still open: an axe gate and a bundle budget in CI (both need a dependency or a
+lockfile change), a screen-reader pass over the chart label and the live
+region, and the comparison view. Next: period comparison with the editable
+tariff, which is the interaction the fixed constant has been waiting for.
