@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from './App'
@@ -28,6 +28,30 @@ describe('App', () => {
     screen.getByText(/Cost estimated at/)
   })
 
+  it('draws the daily view with a keyboard-operable range', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Load a sample year' }))
+    await screen.findByRole('heading', { name: 'Sample year 2025' })
+
+    screen.getByRole('group', { name: 'Daily range' })
+    screen.getByRole('img', { name: /daily consumption for the last 30 days/i })
+    screen.getByText(/30 days with readings/)
+    screen.getByText(/^Peak /)
+
+    await user.click(screen.getByLabelText('Last 7 days'))
+    screen.getByRole('img', { name: /daily consumption for the last 7 days/i })
+    screen.getByText(/7 days with readings/)
+
+    await user.click(screen.getByLabelText('Full range'))
+    screen.getByRole('img', { name: /daily consumption for the full range/i })
+    screen.getByText(/365 days with readings/)
+
+    const table = screen.getByRole('table', { name: 'Daily values' })
+    expect(within(table).getAllByRole('row')).toHaveLength(367)
+  })
+
   it('returns to the import step when the dataset is cleared', async () => {
     const user = userEvent.setup()
     render(<App />)
@@ -53,8 +77,12 @@ describe('App', () => {
 
     const results = await screen.findByRole('region', { name: 'readings.csv' })
     await waitFor(() => expect(document.activeElement).toBe(results))
-    expect(screen.getAllByText('20.0 kWh')).toHaveLength(3)
+    expect(screen.getAllByText('20.0 kWh')).toHaveLength(4)
     screen.getByRole('rowheader', { name: 'January 2025' })
+    screen.getByRole('img', { name: /daily consumption for the last 30 days/i })
+
+    const daily = screen.getByRole('table', { name: 'Daily values' })
+    expect(within(daily).getAllByRole('row')).toHaveLength(4)
   })
 
   it('shows a specific error for an unusable file', async () => {
