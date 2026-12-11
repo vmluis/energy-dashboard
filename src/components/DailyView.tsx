@@ -42,9 +42,12 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
     null,
   )
 
-  const chartLabel = `Bar chart of daily consumption for the ${selected.label.toLowerCase()}, ${formatDate(
-    windowDays[0]?.date ?? first.date,
-  )} to ${formatDate(last.date)}. Exact values in the daily table.`
+  const chartLabel = [
+    `Bar chart of daily consumption for the ${selected.label.toLowerCase()},`,
+    `${formatDate(windowDays[0]?.date ?? first.date)} to ${formatDate(last.date)},`,
+    `${formatNumber(windowDays.length)} days with readings.`,
+    'Exact values in the daily table.',
+  ].join(' ')
 
   return (
     <section className="daily" aria-labelledby="daily-title">

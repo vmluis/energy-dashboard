@@ -2,6 +2,8 @@ import type { DayTotal } from '../lib/energy'
 import { dayNumber } from '../lib/energy'
 import { formatNumber, formatShortDate } from '../lib/format'
 
+const DAY_MS = 86_400_000
+
 interface DailyChartProps {
   days: readonly DayTotal[]
   /** Day number of the first slot in the window. */
@@ -80,7 +82,6 @@ export function DailyChart({ days, start, span, label }: DailyChartProps) {
             return null
           }
 
-          const entry = byDay.get(start + index)
           const edge = index === 0 ? ' chart__x-label--start' : index === span - 1 ? ' chart__x-label--end' : ''
 
           return (
@@ -89,7 +90,7 @@ export function DailyChart({ days, start, span, label }: DailyChartProps) {
               className={`chart__x-label${edge}`}
               style={{ left: `${((index + 0.5) / span) * 100}%` }}
             >
-              {entry === undefined ? '' : formatShortDate(entry.date)}
+              {formatShortDate(new Date((start + index) * DAY_MS))}
             </span>
           )
         })}

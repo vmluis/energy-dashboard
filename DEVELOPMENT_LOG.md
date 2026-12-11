@@ -106,3 +106,9 @@ Still open: an axe gate and a bundle budget in CI (both need a dependency or a
 lockfile change), a screen-reader pass over the chart label and the live
 region, and the comparison view. Next: period comparison with the editable
 tariff, which is the interaction the fixed constant has been waiting for.
+
+Follow-up, same day: the x-axis labels every slot from its date instead of from
+the reading on that day, so a sparse dataset keeps the ticks that land on empty
+days. The chart label also states how many days have readings, which the range
+alone cannot tell when the dataset is shorter than the window. A test builds a
+five-day window from two readings to cover the edge case.
