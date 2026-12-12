@@ -10,6 +10,8 @@ and it validates the file line by line, summarises consumption and estimated
 cost by month, and breaks the same data down day by day with a chart and a
 table. Period comparison and an editable tariff come next.
 
+![The dashboard after importing a sample year: totals, the daily chart and the monthly table](docs/screenshot-dashboard.png)
+
 ## Status
 
 Early. Import, validation, the monthly summary and the daily view are in
@@ -93,4 +95,4 @@ headers, and their scrollable regions are focusable.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+AGPL-3.0, see [LICENSE](LICENSE).

@@ -201,7 +201,7 @@ export default function App() {
       <footer className="site-footer">
         <div className="shell site-footer__inner">
           <p>Consumption data stays in this tab. No account, no upload, no tracking.</p>
-          <p>MIT licensed</p>
+          <p>AGPL-3.0 licensed</p>
         </div>
       </footer>
     </>
