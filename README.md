@@ -10,6 +10,11 @@ and it validates the file line by line, summarises consumption and estimated
 cost by month, and breaks the same data down day by day with a chart and a
 table. Period comparison and an editable tariff come next.
 
+[Live demo](https://vmluis.github.io/energy-dashboard/?sample=1) ·
+[Sample CSV](https://vmluis.github.io/energy-dashboard/sample-year-2025.csv) ·
+[ADR 0001](docs/adr/0001-chart-layer.md) ·
+[Tests](https://github.com/vmluis/energy-dashboard/actions/workflows/ci.yml)
+
 ![The dashboard after importing a sample year: totals, the daily chart and the monthly table](docs/screenshot-dashboard.png)
 
 ## Status
@@ -31,6 +36,14 @@ hand instead of pulling in a charting library.
 - Shows a daily view with a chart, a 7/30/90-day range control and the full
   range, plus the exact daily values in a table.
 - Keeps the file in the tab: no account, no upload, no backend.
+
+## Trying it
+
+The demo opens with a year of sample readings already loaded (`?sample=1`), and
+the app ships that same dataset as
+[`public/sample-year-2025.csv`](public/sample-year-2025.csv) if you want to try
+the importer yourself: **Load a sample year** loads it in one click, and
+**Download the sample CSV** gives you the file to drop back in.
 
 ## Data format
 
