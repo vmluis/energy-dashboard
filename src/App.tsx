@@ -17,7 +17,11 @@ type View =
   | { status: 'loaded'; readings: Reading[]; source: string }
 
 export default function App() {
-  const [view, setView] = useState<View>({ status: 'empty' })
+  const [view, setView] = useState<View>(() =>
+    new URLSearchParams(window.location.search).has('sample')
+      ? { status: 'loaded', readings: createSampleYear(), source: 'Sample year 2025' }
+      : { status: 'empty' },
+  )
   const [dragging, setDragging] = useState(false)
   const [returningToImport, setReturningToImport] = useState(false)
 
@@ -168,6 +172,13 @@ export default function App() {
                   <button type="button" className="button button--ghost" onClick={loadSample}>
                     Load a sample year
                   </button>
+                  <a
+                    className="dropzone__hint"
+                    href={`${import.meta.env.BASE_URL}sample-year-2025.csv`}
+                    download
+                  >
+                    Download the sample CSV
+                  </a>
                 </div>
               )}
 
