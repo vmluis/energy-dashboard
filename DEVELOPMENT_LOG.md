@@ -112,3 +112,24 @@ the reading on that day, so a sparse dataset keeps the ticks that land on empty
 days. The chart label also states how many days have readings, which the range
 alone cannot tell when the dataset is shorter than the window. A test builds a
 five-day window from two readings to cover the edge case.
+
+## 2026-12-13 — Maintenance: an automated accessibility audit
+
+Sunday maintenance. The axe gate was the item in the debt list that needed a
+dependency, so it went ahead of the bundle budget.
+
+- `axe-core` is now a dev dependency and `src/a11y.test.tsx` audits three
+  states: the import screen, the dashboard with the sample year and the alert
+  left by a rejected file. It runs inside `pnpm test:run`, so CI enforces it
+  without a new job or workflow step.
+- The default rule set is narrowed to the WCAG 2.2 A/AA tags. Colour contrast is
+  disabled because jsdom does not lay anything out and axe cannot solve it; that
+  check stays in the manual browser pass.
+- The current tree has no violations. To make sure the gate is not decorative I
+  confirmed axe flags a form input without a label, then removed the fixture.
+
+Verified: `pnpm typecheck` clean, 40 tests passing (37 existing, 3 new),
+`pnpm build` clean at 74.34 kB gzipped JS.
+
+Next: the bundle budget for the same test run, then the comparison view with the
+editable tariff.

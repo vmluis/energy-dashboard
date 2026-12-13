@@ -106,6 +106,11 @@ description of the window it draws, and the daily table holds the exact values
 behind a disclosure. Both data tables are real tables with row and column
 headers, and their scrollable regions are focusable.
 
+`pnpm test:run` also audits the import screen, the loaded dashboard and a failed
+import with axe against the WCAG 2.2 A/AA rules. Colour contrast is not part of
+that pass: jsdom lays nothing out, so the contrast check stays manual in the
+browser.
+
 ## License
 
 AGPL-3.0, see [LICENSE](LICENSE).
