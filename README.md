@@ -8,7 +8,7 @@ afternoon consumption doubled.
 This is a client-side dashboard for that data. Import a CSV of meter readings
 and it validates the file line by line, summarises consumption and estimated
 cost by month, and breaks the same data down day by day with a chart and a
-table. Period comparison and an editable tariff come next.
+table. Two periods can be compared side by side, and the tariff is editable.
 
 [Live demo](https://vmluis.github.io/energy-dashboard/?sample=1) ·
 [Sample CSV](https://vmluis.github.io/energy-dashboard/sample-year-2025.csv) ·
@@ -20,9 +20,10 @@ table. Period comparison and an editable tariff come next.
 ## Status
 
 Early. Import, validation, the monthly summary and the daily view are in
-place; period comparison, anomaly notes and the editable tariff are next. The
-[development log](DEVELOPMENT_LOG.md) records decisions and what comes after,
-and [ADR 0001](docs/adr/0001-chart-layer.md) explains why the chart is drawn by
+place, along with period comparison and the editable tariff; anomaly notes and
+the final polish are next. The [development log](DEVELOPMENT_LOG.md) records
+decisions and what comes after, and
+[ADR 0001](docs/adr/0001-chart-layer.md) explains why the chart is drawn by
 hand instead of pulling in a charting library.
 
 ## What it does today
@@ -35,6 +36,12 @@ hand instead of pulling in a charting library.
   readings, because the standing charge covers every day in the range.
 - Shows a daily view with a chart, a 7/30/90-day range control and the full
   range, plus the exact daily values in a table.
+- Compares two date ranges side by side: consumption, average per reading day,
+  energy cost, standing charge, total cost and days, with absolute and
+  percentage changes. The default is the latest 30 days against the 30 before
+  them.
+- Prices every view from an editable tariff (energy rate per kWh and standing
+  charge per day), with a one-click restore of the default rates.
 - Keeps the file in the tab: no account, no upload, no backend.
 
 ## Trying it
@@ -104,7 +111,9 @@ the result or the error after an import, and errors are announced. The daily
 range is a native radio group, so arrow keys switch it, the chart exposes a
 description of the window it draws, and the daily table holds the exact values
 behind a disclosure. Both data tables are real tables with row and column
-headers, and their scrollable regions are focusable.
+headers, and their scrollable regions are focusable. The tariff editor and the
+period controls are labelled forms; an invalid draft keeps the previous values
+and announces the error.
 
 `pnpm test:run` also audits the import screen, the loaded dashboard and a failed
 import with axe against the WCAG 2.2 A/AA rules. Colour contrast is not part of

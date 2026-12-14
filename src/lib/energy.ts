@@ -33,6 +33,43 @@ export interface DayTotal {
   readings: number
 }
 
+export interface Period {
+  /** Inclusive UTC day keys, `YYYY-MM-DD`. */
+  start: string
+  end: string
+}
+
+export interface PeriodPair {
+  current: Period
+  previous: Period
+}
+
+export interface PeriodRange {
+  first: string
+  last: string
+}
+
+export interface CostBreakdown {
+  energyCost: number
+  standingCost: number
+  totalCost: number
+}
+
+export interface PeriodSummary {
+  start: Date
+  end: Date
+  /** Every calendar day in the period, gaps included. */
+  days: number
+  readingDays: number
+  readings: number
+  totalKwh: number
+  energyCost: number
+  standingCost: number
+  totalCost: number
+  /** Mean over days with readings; null when the period has none. */
+  averageKwhPerDay: number | null
+}
+
 export function summarise(readings: readonly Reading[], tariff: Tariff): Summary | null {
   const first = readings[0]
   const last = readings[readings.length - 1]
@@ -44,14 +81,13 @@ export function summarise(readings: readonly Reading[], tariff: Tariff): Summary
   const days = elapsedDays(first.timestamp, last.timestamp)
   const readingDays = countDays(readings)
   const totalKwh = sum(readings.map((reading) => reading.kwh))
-  const energyCost = totalKwh * tariff.energyPerKwh
-  const standingCost = days * tariff.standingChargePerDay
+  const breakdown = costBreakdown(totalKwh, days, tariff)
 
   return {
     totalKwh,
-    energyCost,
-    standingCost,
-    totalCost: costOf(totalKwh, days, tariff),
+    energyCost: breakdown.energyCost,
+    standingCost: breakdown.standingCost,
+    totalCost: breakdown.totalCost,
     days,
     readingDays,
     averageKwhPerDay: totalKwh / readingDays,
@@ -152,8 +188,132 @@ export function lastDays(days: readonly DayTotal[], count: number | 'all'): DayT
   return days.filter((entry) => dayNumber(entry.date) >= cutoff)
 }
 
+/**
+ * Totals for an inclusive range of UTC days, priced with the same cost model
+ * as the summary. The range is clipped to the dataset's coverage; days without
+ * readings inside that coverage still carry the standing charge.
+ */
+export function periodSummary(
+  readings: readonly Reading[],
+  tariff: Tariff,
+  period: Period,
+): PeriodSummary | null {
+  const range = readingRange(readings)
+
+  if (range === null) {
+    return null
+  }
+
+  const start = parseDayKey(period.start)
+  const end = parseDayKey(period.end)
+  const first = parseDayKey(range.first)
+  const last = parseDayKey(range.last)
+
+  if (start === null || end === null || first === null || last === null || start > end) {
+    return null
+  }
+
+  const clippedStart = Math.max(start, first)
+  const clippedEnd = Math.min(end, last)
+
+  if (clippedStart > clippedEnd) {
+    return null
+  }
+
+  const inPeriod = readings.filter((reading) => {
+    const day = dayNumber(reading.timestamp)
+    return day >= clippedStart && day <= clippedEnd
+  })
+  const totalKwh = sum(inPeriod.map((reading) => reading.kwh))
+  const days = clippedEnd - clippedStart + 1
+  const readingDays = countDays(inPeriod)
+  const breakdown = costBreakdown(totalKwh, days, tariff)
+
+  return {
+    start: new Date(clippedStart * DAY_MS),
+    end: new Date(clippedEnd * DAY_MS),
+    days,
+    readingDays,
+    readings: inPeriod.length,
+    totalKwh,
+    energyCost: breakdown.energyCost,
+    standingCost: breakdown.standingCost,
+    totalCost: breakdown.totalCost,
+    averageKwhPerDay: readingDays === 0 ? null : totalKwh / readingDays,
+  }
+}
+
+/**
+ * Two windows at the end of the dataset: the most recent days and the same
+ * number of days before them. Windows are capped at 30 days and split shorter
+ * datasets evenly; a single-day dataset cannot be compared.
+ */
+export function defaultPeriods(readings: readonly Reading[]): PeriodPair | null {
+  const range = readingRange(readings)
+
+  if (range === null) {
+    return null
+  }
+
+  const first = parseDayKey(range.first)
+  const last = parseDayKey(range.last)
+
+  if (first === null || last === null) {
+    return null
+  }
+
+  const span = last - first + 1
+
+  if (span < 2) {
+    return null
+  }
+
+  const window = Math.min(30, Math.floor(span / 2))
+  const currentStart = last - window + 1
+  const previousEnd = currentStart - 1
+  const previousStart = previousEnd - window + 1
+
+  return {
+    current: { start: dayKeyOf(currentStart), end: dayKeyOf(last) },
+    previous: { start: dayKeyOf(previousStart), end: dayKeyOf(previousEnd) },
+  }
+}
+
+export function readingRange(readings: readonly Reading[]): PeriodRange | null {
+  const first = readings[0]
+  const last = readings[readings.length - 1]
+
+  if (first === undefined || last === undefined) {
+    return null
+  }
+
+  return { first: utcDayKey(first.timestamp), last: utcDayKey(last.timestamp) }
+}
+
+/** Days since the Unix epoch for a valid `YYYY-MM-DD` key, or null. */
+export function parseDayKey(value: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return null
+  }
+
+  const time = Date.parse(`${value}T00:00:00Z`)
+
+  if (Number.isNaN(time)) {
+    return null
+  }
+
+  return new Date(time).toISOString().slice(0, 10) === value ? time / DAY_MS : null
+}
+
+export function costBreakdown(kwh: number, days: number, tariff: Tariff): CostBreakdown {
+  const energyCost = kwh * tariff.energyPerKwh
+  const standingCost = days * tariff.standingChargePerDay
+
+  return { energyCost, standingCost, totalCost: energyCost + standingCost }
+}
+
 export function costOf(kwh: number, days: number, tariff: Tariff): number {
-  return kwh * tariff.energyPerKwh + days * tariff.standingChargePerDay
+  return costBreakdown(kwh, days, tariff).totalCost
 }
 
 /** Days since the Unix epoch for the UTC calendar date of `date`. */
@@ -175,8 +335,12 @@ function countDays(readings: readonly Reading[]): number {
   return new Set(readings.map((reading) => utcDayKey(reading.timestamp))).size
 }
 
-function utcDayKey(date: Date): string {
+export function utcDayKey(date: Date): string {
   return date.toISOString().slice(0, 10)
+}
+
+function dayKeyOf(day: number): string {
+  return new Date(day * DAY_MS).toISOString().slice(0, 10)
 }
 
 function monthKey(date: Date): string {

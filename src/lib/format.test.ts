@@ -7,6 +7,10 @@ import {
   formatNumber,
   formatRate,
   formatShortDate,
+  formatSignedCurrency,
+  formatSignedKwh,
+  formatSignedNumber,
+  formatSignedPercent,
 } from './format'
 
 describe('formatting', () => {
@@ -31,5 +35,16 @@ describe('formatting', () => {
     expect(formatDate(new Date('2025-01-01T12:00:00Z'))).toBe('1 Jan 2025')
     expect(formatMonth(2025, 6)).toBe('July 2025')
     expect(formatShortDate(new Date('2025-01-01T12:00:00Z'))).toBe('1 Jan')
+  })
+
+  it('formats signed changes', () => {
+    expect(formatSignedKwh(2.4)).toBe('+2.4 kWh')
+    expect(formatSignedKwh(-2.4)).toBe('−2.4 kWh')
+    expect(formatSignedCurrency(3.2)).toBe('+€3.20')
+    expect(formatSignedCurrency(-3.2)).toBe('−€3.20')
+    expect(formatSignedPercent(0.084)).toBe('+8.4%')
+    expect(formatSignedPercent(-0.084)).toBe('−8.4%')
+    expect(formatSignedNumber(3)).toBe('+3')
+    expect(formatSignedNumber(-3)).toBe('−3')
   })
 })

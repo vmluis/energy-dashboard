@@ -133,3 +133,35 @@ Verified: `pnpm typecheck` clean, 40 tests passing (37 existing, 3 new),
 
 Next: the bundle budget for the same test run, then the comparison view with the
 editable tariff.
+
+## 2026-12-14 — Period comparison and an editable tariff
+
+Period comparison landed with the editable tariff it was waiting for: the fixed
+constant in `App.tsx` is now state, and every view prices from the same model.
+
+- The tariff editor sits under the summary with the energy rate and the daily
+  standing charge. `Apply tariff` validates both values (zero or more) and
+  re-prices the summary, the daily view, the comparison and the monthly table;
+  `Restore default` brings back 0.2486 €/kWh and 0.328 €/day. An invalid draft
+  keeps the current tariff and announces the field error.
+- The comparison section takes two inclusive date ranges, defaulting to the
+  latest 30 days and the 30 days before them (evenly split for shorter ranges).
+  Periods are clipped to the readings' coverage; periods that do not overlap
+  are rejected with a message and the last valid comparison stays on screen.
+- The table shows consumption, average per reading day, energy cost, standing
+  charge, total cost, days covered and days with readings, with absolute and
+  percentage changes. A day inside coverage without readings shows "No
+  readings" instead of zero consumption, and still carries the standing charge.
+- `costBreakdown` is the single place that adds energy and standing charge;
+  `summarise` and `periodSummary` both use it, and `costOf` wraps it for the
+  monthly and daily totals.
+
+Verified: `pnpm typecheck` clean, 58 tests passing (40 existing, 18 new across
+the energy, tariff, formatting and UI tests, including the axe audit with the
+new sections), `pnpm build` clean at 76.92 kB gzipped JS. Headless Chrome at
+1280 and 360 px: no horizontal overflow, no runtime exceptions, and changing
+the tariff through the form updated both the summary cost and the comparison
+table.
+
+Next: anomaly notes, the bundle-budget gate, and the remaining polish before
+tagging the MVP.

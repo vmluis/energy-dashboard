@@ -3,12 +3,8 @@ import type { ChangeEvent, DragEvent } from 'react'
 import { Results } from './components/Results'
 import { createSampleYear } from './data/sample'
 import { CsvParseError, parseReadingsCsv } from './lib/csv'
+import { DEFAULT_TARIFF } from './lib/tariff'
 import type { Reading, Tariff } from './types'
-
-const TARIFF: Tariff = {
-  energyPerKwh: 0.2486,
-  standingChargePerDay: 0.328,
-}
 
 type View =
   | { status: 'empty' }
@@ -24,6 +20,7 @@ export default function App() {
   )
   const [dragging, setDragging] = useState(false)
   const [returningToImport, setReturningToImport] = useState(false)
+  const [tariff, setTariff] = useState<Tariff>(DEFAULT_TARIFF)
 
   const requestId = useRef(0)
   const summaryRef = useRef<HTMLElement>(null)
@@ -202,8 +199,9 @@ export default function App() {
           <Results
             readings={view.readings}
             source={view.source}
-            tariff={TARIFF}
+            tariff={tariff}
             sectionRef={summaryRef}
+            onTariffChange={setTariff}
             onReset={reset}
           />
         )}

@@ -96,4 +96,139 @@ describe('App', () => {
     expect(alert.textContent).toContain('bad.csv')
     expect(alert.textContent).toContain('"oops" is not a number')
   })
+
+  it('compares the latest 30 days with the 30 before them', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Load a sample year' }))
+    await screen.findByRole('heading', { name: 'Sample year 2025' })
+
+    const table = screen.getByRole('table', { name: 'Period comparison' })
+    within(table).getByRole('columnheader', {
+      name: /Previous period 2 Nov 2025 – 1 Dec 2025/,
+    })
+    within(table).getByRole('columnheader', {
+      name: /Current period 2 Dec 2025 – 31 Dec 2025/,
+    })
+    within(table).getByRole('rowheader', { name: 'Consumption' })
+    within(table).getByRole('rowheader', { name: 'Total cost' })
+    expect(screen.getByLabelText<HTMLInputElement>('Previous start').value).toBe('2025-11-02')
+    expect(screen.getByLabelText<HTMLInputElement>('Previous end').value).toBe('2025-12-01')
+    expect(screen.getByLabelText<HTMLInputElement>('Current start').value).toBe('2025-12-02')
+    expect(screen.getByLabelText<HTMLInputElement>('Current end').value).toBe('2025-12-31')
+  })
+
+  it('prices the comparison and summary with an edited tariff', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const file = new File(['timestamp,kwh\n2025-01-01,10\n2025-01-02,20\n'], 'readings.csv', {
+      type: 'text/csv',
+    })
+    await user.upload(screen.getByLabelText('Choose a CSV file'), file)
+    await screen.findByRole('heading', { name: 'readings.csv' })
+
+    const defaultTable = screen.getByRole('table', { name: 'Period comparison' })
+    const defaultTotal = within(defaultTable)
+      .getByRole('rowheader', { name: 'Total cost' })
+      .closest('tr')
+    expect(
+      within(defaultTotal as HTMLElement)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['€2.81', '€5.30', '+€2.49 (+88.3%)'])
+
+    await user.clear(screen.getByLabelText('Energy rate (€ per kWh)'))
+    await user.type(screen.getByLabelText('Energy rate (€ per kWh)'), '0.25')
+    await user.clear(screen.getByLabelText('Standing charge (€ per day)'))
+    await user.type(screen.getByLabelText('Standing charge (€ per day)'), '1')
+    await user.click(screen.getByRole('button', { name: 'Apply tariff' }))
+
+    screen.getByText(/Cost estimated at €0.25 per kWh plus €1\.00/)
+    expect(screen.getByText('Estimated cost').nextElementSibling?.textContent).toBe('€9.50')
+
+    const updatedTable = screen.getByRole('table', { name: 'Period comparison' })
+    const updatedTotal = within(updatedTable)
+      .getByRole('rowheader', { name: 'Total cost' })
+      .closest('tr')
+    expect(
+      within(updatedTotal as HTMLElement)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['€3.50', '€6.00', '+€2.50 (+71.4%)'])
+  })
+
+  it('keeps the current tariff when the draft is invalid', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const file = new File(['timestamp,kwh\n2025-01-01,10\n2025-01-02,20\n'], 'readings.csv', {
+      type: 'text/csv',
+    })
+    await user.upload(screen.getByLabelText('Choose a CSV file'), file)
+    await screen.findByRole('heading', { name: 'readings.csv' })
+
+    const energy = screen.getByLabelText('Energy rate (€ per kWh)')
+    await user.clear(energy)
+    await user.click(screen.getByRole('button', { name: 'Apply tariff' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('energy rate')
+    expect(energy.getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByText('Estimated cost').nextElementSibling?.textContent).toBe('€8.11')
+  })
+
+  it('validates edited periods before replacing the comparison', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const file = new File(
+      ['timestamp,kwh\n2025-01-01,10\n2025-01-02,20\n2025-01-03,30\n2025-01-04,40\n'],
+      'four-days.csv',
+      { type: 'text/csv' },
+    )
+    await user.upload(screen.getByLabelText('Choose a CSV file'), file)
+    await screen.findByRole('heading', { name: 'four-days.csv' })
+
+    within(screen.getByRole('table', { name: 'Period comparison' })).getByRole(
+      'columnheader',
+      { name: /Current period 3 Jan 2025 – 4 Jan 2025/ },
+    )
+
+    fireEvent.change(screen.getByLabelText('Current start'), {
+      target: { value: '2025-01-05' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Compare' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('current period ends before it starts')
+    expect(screen.getByLabelText('Current start').getAttribute('aria-invalid')).toBe('true')
+    within(screen.getByRole('table', { name: 'Period comparison' })).getByRole(
+      'columnheader',
+      { name: /Current period 3 Jan 2025 – 4 Jan 2025/ },
+    )
+
+    fireEvent.change(screen.getByLabelText('Current start'), {
+      target: { value: '2025-01-03' },
+    })
+    fireEvent.change(screen.getByLabelText('Previous end'), {
+      target: { value: '2025-01-01' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Compare' }))
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    const updated = screen.getByRole('table', { name: 'Period comparison' })
+    within(updated).getByRole('columnheader', {
+      name: /Previous period 1 Jan 2025 – 1 Jan 2025/,
+    })
+    const consumption = within(updated)
+      .getByRole('rowheader', { name: 'Consumption' })
+      .closest('tr')
+    expect(
+      within(consumption as HTMLElement)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['10.0 kWh', '70.0 kWh', '+60.0 kWh (+600.0%)'])
+  })
 })
