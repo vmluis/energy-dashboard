@@ -1,0 +1,220 @@
+/*
+ * Styles for the tariff editor and the period comparison. Loaded after
+ * daily.css so the controls follow the same surface and focus rules.
+ */
+
+.tariff {
+  margin: 0 0 2rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.tariff summary {
+  padding: 0.65rem 0.9rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tariff summary:hover {
+  color: var(--accent);
+}
+
+.tariff__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem 1.2rem;
+  padding: 1rem 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.tariff__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.tariff__field label,
+.periods__field label {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tariff__field input,
+.periods__field input {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tariff__field input {
+  width: 10rem;
+}
+
+.tariff__field input:focus-visible,
+.periods__field input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.tariff__field input[aria-invalid="true"],
+.periods__field input[aria-invalid="true"] {
+  border-color: var(--accent);
+}
+
+.tariff__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+}
+
+.tariff__actions .button--ghost,
+.periods .button {
+  margin-left: 0;
+}
+
+.field-error {
+  margin: 0;
+  max-width: 16rem;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.comparison {
+  margin-top: 2.4rem;
+  padding-top: 1.8rem;
+  border-top: 1px solid var(--line);
+}
+
+.comparison h3 {
+  margin: 0.35rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.comparison__lead {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.9rem 1.4rem;
+  margin-top: 1.4rem;
+}
+
+.periods__group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.periods__group legend {
+  width: 100%;
+  margin-bottom: 0.4rem;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.periods__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.periods__field input {
+  width: 9.5rem;
+}
+
+.form-error {
+  margin: 0.7rem 0 0;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.comparison .table-wrap {
+  margin-top: 1.4rem;
+}
+
+.period-dates {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.66rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.comparison__note {
+  max-width: 76ch;
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 520px) {
+  .tariff__form {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tariff__field input {
+    width: 100%;
+  }
+
+  .periods {
+    align-items: stretch;
+  }
+
+  .periods__group {
+    width: 100%;
+  }
+
+  .periods__field {
+    flex: 1 1 0;
+  }
+
+  .periods__field input {
+    width: 100%;
+  }
+
+  .periods .button {
+    width: 100%;
+  }
+
+  .period-dates {
+    white-space: normal;
+  }
+}

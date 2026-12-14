@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Reading, Tariff } from '../types'
-import { costOf, dailyTotals, lastDays, monthlyTotals, summarise } from './energy'
+import {
+  costBreakdown,
+  costOf,
+  dailyTotals,
+  defaultPeriods,
+  lastDays,
+  monthlyTotals,
+  parseDayKey,
+  periodSummary,
+  summarise,
+} from './energy'
 
 const tariff: Tariff = { energyPerKwh: 0.25, standingChargePerDay: 1 }
 
@@ -54,6 +64,14 @@ describe('summarise', () => {
 
   it('computes cost from consumption, days and tariff', () => {
     expect(costOf(4, 2, tariff)).toBe(3)
+  })
+
+  it('breaks cost into energy and standing charge', () => {
+    expect(costBreakdown(4, 2, tariff)).toEqual({
+      energyCost: 1,
+      standingCost: 2,
+      totalCost: 3,
+    })
   })
 })
 
@@ -121,5 +139,102 @@ describe('lastDays', () => {
   it('returns everything for the full range or a window wider than the data', () => {
     expect(lastDays(days, 'all')).toHaveLength(3)
     expect(lastDays(days, 400)).toHaveLength(3)
+  })
+})
+
+describe('periodSummary', () => {
+  const readings = [
+    reading('2025-01-01T08:00:00Z', 2),
+    reading('2025-01-02T08:00:00Z', 3),
+    reading('2025-01-04T08:00:00Z', 5),
+  ]
+
+  it('prices a period with the same cost model as the summary', () => {
+    const summary = periodSummary(readings, tariff, { start: '2025-01-01', end: '2025-01-03' })
+
+    expect(summary).not.toBeNull()
+    expect(summary?.totalKwh).toBe(5)
+    expect(summary?.energyCost).toBe(1.25)
+    expect(summary?.standingCost).toBe(3)
+    expect(summary?.totalCost).toBe(4.25)
+    expect(summary?.days).toBe(3)
+    expect(summary?.readingDays).toBe(2)
+    expect(summary?.averageKwhPerDay).toBe(2.5)
+  })
+
+  it('clips the period to the readings coverage', () => {
+    const summary = periodSummary(readings, tariff, {
+      start: '2024-12-25',
+      end: '2025-01-02',
+    })
+
+    expect(summary?.start.toISOString().slice(0, 10)).toBe('2025-01-01')
+    expect(summary?.end.toISOString().slice(0, 10)).toBe('2025-01-02')
+    expect(summary?.days).toBe(2)
+    expect(summary?.totalKwh).toBe(5)
+  })
+
+  it('keeps a gap inside the period for the standing charge', () => {
+    const summary = periodSummary(readings, tariff, { start: '2025-01-02', end: '2025-01-04' })
+
+    expect(summary?.days).toBe(3)
+    expect(summary?.readingDays).toBe(2)
+    expect(summary?.standingCost).toBe(3)
+  })
+
+  it('handles a period inside coverage with no readings', () => {
+    const summary = periodSummary(readings, tariff, { start: '2025-01-03', end: '2025-01-03' })
+
+    expect(summary?.totalKwh).toBe(0)
+    expect(summary?.readingDays).toBe(0)
+    expect(summary?.averageKwhPerDay).toBeNull()
+    expect(summary?.standingCost).toBe(1)
+  })
+
+  it('returns null for reversed, outside or empty periods', () => {
+    expect(periodSummary(readings, tariff, { start: '2025-01-03', end: '2025-01-02' })).toBeNull()
+    expect(periodSummary(readings, tariff, { start: '2024-01-01', end: '2024-01-31' })).toBeNull()
+    expect(periodSummary([], tariff, { start: '2025-01-01', end: '2025-01-02' })).toBeNull()
+  })
+})
+
+describe('defaultPeriods', () => {
+  it('uses the latest 30 days and the 30 before them', () => {
+    const periods = defaultPeriods([
+      reading('2025-01-01T00:00:00Z', 1),
+      reading('2025-03-01T00:00:00Z', 1),
+    ])
+
+    expect(periods).toEqual({
+      current: { start: '2025-01-31', end: '2025-03-01' },
+      previous: { start: '2025-01-01', end: '2025-01-30' },
+    })
+  })
+
+  it('splits a shorter range into two equal windows', () => {
+    const periods = defaultPeriods([
+      reading('2025-01-01T00:00:00Z', 1),
+      reading('2025-01-05T00:00:00Z', 1),
+    ])
+
+    expect(periods).toEqual({
+      current: { start: '2025-01-04', end: '2025-01-05' },
+      previous: { start: '2025-01-02', end: '2025-01-03' },
+    })
+  })
+
+  it('returns null when there is only one day or no data', () => {
+    expect(defaultPeriods([reading('2025-01-01T00:00:00Z', 1)])).toBeNull()
+    expect(defaultPeriods([])).toBeNull()
+  })
+})
+
+describe('parseDayKey', () => {
+  it('accepts real dates and rejects impossible or malformed ones', () => {
+    expect(parseDayKey('2025-01-31')).toBeTypeOf('number')
+    expect(parseDayKey('2024-02-29')).toBeTypeOf('number')
+    expect(parseDayKey('2025-02-29')).toBeNull()
+    expect(parseDayKey('31/01/2025')).toBeNull()
+    expect(parseDayKey('')).toBeNull()
   })
 })

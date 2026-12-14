@@ -10,16 +10,26 @@ import {
 } from '../lib/format'
 import type { Reading, Tariff } from '../types'
 import { DailyView } from './DailyView'
+import { PeriodComparison } from './PeriodComparison'
+import { TariffEditor } from './TariffEditor'
 
 interface ResultsProps {
   readings: Reading[]
   source: string
   tariff: Tariff
   sectionRef: RefObject<HTMLElement | null>
+  onTariffChange: (tariff: Tariff) => void
   onReset: () => void
 }
 
-export function Results({ readings, source, tariff, sectionRef, onReset }: ResultsProps) {
+export function Results({
+  readings,
+  source,
+  tariff,
+  sectionRef,
+  onTariffChange,
+  onReset,
+}: ResultsProps) {
   const summary = summarise(readings, tariff)
   const months = monthlyTotals(readings, tariff)
 
@@ -76,7 +86,11 @@ export function Results({ readings, source, tariff, sectionRef, onReset }: Resul
         )}
       </p>
 
+      <TariffEditor tariff={tariff} onChange={onTariffChange} />
+
       <DailyView readings={readings} tariff={tariff} />
+
+      <PeriodComparison readings={readings} tariff={tariff} />
 
       <section className="monthly" aria-labelledby="monthly-title">
         <div className="monthly__header">
