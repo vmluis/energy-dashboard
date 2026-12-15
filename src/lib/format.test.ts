@@ -5,6 +5,7 @@ import {
   formatKwh,
   formatMonth,
   formatNumber,
+  formatPercent,
   formatRate,
   formatShortDate,
   formatSignedCurrency,
@@ -38,6 +39,7 @@ describe('formatting', () => {
   })
 
   it('formats signed changes', () => {
+    expect(formatPercent(0.084)).toBe('8.4%')
     expect(formatSignedKwh(2.4)).toBe('+2.4 kWh')
     expect(formatSignedKwh(-2.4)).toBe('−2.4 kWh')
     expect(formatSignedCurrency(3.2)).toBe('+€3.20')

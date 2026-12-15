@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Reading, Tariff } from '../types'
 import {
+  anomalyNotes,
   costBreakdown,
   costOf,
   dailyTotals,
@@ -180,6 +181,39 @@ describe('lastDays', () => {
   it('returns everything for the full range or a window wider than the data', () => {
     expect(lastDays(days, 'all')).toHaveLength(20)
     expect(lastDays(days, 400)).toHaveLength(20)
+  })
+})
+
+describe('anomalyNotes', () => {
+  it('flags days a third above or below their monthly median', () => {
+    const readings = [
+      reading('2025-01-01T00:00:00Z', 10),
+      reading('2025-01-02T00:00:00Z', 10),
+      reading('2025-01-03T00:00:00Z', 10),
+      reading('2025-01-04T00:00:00Z', 20),
+      reading('2025-01-05T00:00:00Z', 4),
+      reading('2025-02-01T00:00:00Z', 20),
+      reading('2025-02-02T00:00:00Z', 20),
+      reading('2025-02-03T00:00:00Z', 20),
+    ]
+    const notes = anomalyNotes(dailyTotals(readings, tariff))
+
+    expect(notes.map((note) => note.day)).toEqual(['2025-01-04', '2025-01-05'])
+    expect(notes[0]).toMatchObject({ kwh: 20, baseline: 10, direction: 'high', change: 1 })
+    expect(notes[1]).toMatchObject({ kwh: 4, baseline: 10, direction: 'low', change: -0.6 })
+  })
+
+  it('ignores gap days and months whose median is zero', () => {
+    const empty = dailyTotals(
+      [
+        reading('2025-01-01T00:00:00Z', 0),
+        reading('2025-01-03T00:00:00Z', 0),
+      ],
+      tariff,
+    )
+
+    expect(anomalyNotes(empty)).toEqual([])
+    expect(anomalyNotes([])).toEqual([])
   })
 })
 

@@ -124,6 +124,62 @@ describe('App', () => {
     ).toEqual(['4.0 kWh', '€2.63'])
   })
 
+  it('explains unusual days against their monthly baseline', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const file = new File(
+      [
+        'timestamp,kwh\n',
+        '2025-01-01,10\n',
+        '2025-01-02,10\n',
+        '2025-01-03,10\n',
+        '2025-01-04,20\n',
+        '2025-01-05,4\n',
+      ],
+      'anomalies.csv',
+      { type: 'text/csv' },
+    )
+    await user.upload(screen.getByLabelText('Choose a CSV file'), file)
+    await screen.findByRole('heading', { name: 'anomalies.csv' })
+
+    const daily = screen.getByRole('region', { name: 'Daily consumption' })
+    within(daily).getByRole('heading', { name: 'Anomaly notes' })
+    within(daily).getByText(/at least a third above or below the median/)
+    within(daily).getByText('2 days stand out in this range.')
+    expect(
+      within(daily)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      '4 Jan 2025: 20.0 kWh, 100.0% above the January 2025 baseline of 10.0 kWh.',
+      '5 Jan 2025: 4.0 kWh, 60.0% below the January 2025 baseline of 10.0 kWh.',
+    ])
+  })
+
+  it('shows anomaly notes only for the selected daily range', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Load a sample year' }))
+    await screen.findByRole('heading', { name: 'Sample year 2025' })
+
+    const daily = screen.getByRole('region', { name: 'Daily consumption' })
+    within(daily).getByText('No unusual days in this range.')
+
+    await user.click(screen.getByLabelText('Full range'))
+
+    expect(within(daily).queryByText('No unusual days in this range.')).toBeNull()
+    expect(within(daily).getByText('14 days stand out in this range.')).toBeTruthy()
+    const notes = within(daily)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent)
+      .join('\n')
+    expect(notes).toContain('9 Jan 2025')
+    expect(notes).toContain('January 2025 baseline')
+    expect(notes).toContain('July 2025 baseline')
+  })
+
   it('compares the latest 30 days with the 30 before them', async () => {
     const user = userEvent.setup()
     render(<App />)

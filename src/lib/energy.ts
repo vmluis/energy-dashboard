@@ -70,6 +70,21 @@ export interface PeriodSummary {
   averageKwhPerDay: number | null
 }
 
+/** A day is unusual when it moves at least this fraction from its baseline. */
+export const ANOMALY_THRESHOLD = 1 / 3
+
+export interface AnomalyNote {
+  /** UTC day key, `YYYY-MM-DD`. */
+  day: string
+  date: Date
+  kwh: number
+  /** Median of the days with readings in the same calendar month. */
+  baseline: number
+  /** Signed fraction from the baseline, e.g. `0.25` for 25% above it. */
+  change: number
+  direction: 'high' | 'low'
+}
+
 export function summarise(readings: readonly Reading[], tariff: Tariff): Summary | null {
   const first = readings[0]
   const last = readings[readings.length - 1]
@@ -206,6 +221,72 @@ export function lastDays(days: readonly DayTotal[], count: number | 'all'): DayT
 
   const cutoff = dayNumber(last.date) - (count - 1)
   return days.filter((entry) => dayNumber(entry.date) >= cutoff)
+}
+
+/**
+ * Days whose consumption is at least a third above or below the median of the
+ * days with readings in their calendar month. That monthly baseline keeps
+ * seasonal swings from reading as anomalies; gap days are ignored and a month
+ * with a zero median cannot produce a relative deviation.
+ */
+export function anomalyNotes(days: readonly DayTotal[]): AnomalyNote[] {
+  const monthValues = new Map<string, number[]>()
+
+  for (const day of days) {
+    if (day.readings === 0) {
+      continue
+    }
+
+    const month = day.day.slice(0, 7)
+    const values = monthValues.get(month)
+
+    if (values === undefined) {
+      monthValues.set(month, [day.kwh])
+    } else {
+      values.push(day.kwh)
+    }
+  }
+
+  const baselines = new Map<string, number>()
+
+  for (const [month, values] of monthValues) {
+    const median = medianOf(values)
+
+    if (median > 0) {
+      baselines.set(month, median)
+    }
+  }
+
+  const notes: AnomalyNote[] = []
+
+  for (const day of days) {
+    if (day.readings === 0) {
+      continue
+    }
+
+    const baseline = baselines.get(day.day.slice(0, 7))
+
+    if (baseline === undefined) {
+      continue
+    }
+
+    const change = (day.kwh - baseline) / baseline
+
+    if (Math.abs(change) < ANOMALY_THRESHOLD - 1e-9) {
+      continue
+    }
+
+    notes.push({
+      day: day.day,
+      date: day.date,
+      kwh: day.kwh,
+      baseline,
+      change,
+      direction: change > 0 ? 'high' : 'low',
+    })
+  }
+
+  return notes
 }
 
 /**
@@ -353,6 +434,18 @@ function sum(values: readonly number[]): number {
 
 function countDays(readings: readonly Reading[]): number {
   return new Set(readings.map((reading) => utcDayKey(reading.timestamp))).size
+}
+
+function medianOf(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b)
+  const middle = Math.floor(sorted.length / 2)
+  const upper = sorted[middle] ?? 0
+
+  if (sorted.length % 2 === 0) {
+    return ((sorted[middle - 1] ?? upper) + upper) / 2
+  }
+
+  return upper
 }
 
 export function utcDayKey(date: Date): string {

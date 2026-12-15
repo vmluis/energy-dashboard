@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react'
-import { dailyTotals, dayNumber, lastDays } from '../lib/energy'
-import { formatCurrency, formatDate, formatKwh, formatNumber } from '../lib/format'
+import { anomalyNotes, dailyTotals, dayNumber, lastDays } from '../lib/energy'
+import {
+  formatCurrency,
+  formatDate,
+  formatKwh,
+  formatMonth,
+  formatNumber,
+  formatPercent,
+} from '../lib/format'
 import type { Reading, Tariff } from '../types'
 import { DailyChart } from './DailyChart'
 
@@ -21,6 +28,7 @@ interface DailyViewProps {
 export function DailyView({ readings, tariff }: DailyViewProps) {
   const [range, setRange] = useState<RangeValue>('30')
   const daily = useMemo(() => dailyTotals(readings, tariff), [readings, tariff])
+  const notes = useMemo(() => anomalyNotes(daily), [daily])
 
   const first = daily[0]
   const last = daily[daily.length - 1]
@@ -42,6 +50,10 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
     readingDays === windowDays.length
       ? `${formatNumber(windowDays.length)} days with readings`
       : `${formatNumber(readingDays)} of ${formatNumber(windowDays.length)} days with readings`
+  const windowNotes = notes.filter((note) => {
+    const day = dayNumber(note.date)
+    return day >= start && day <= rangeEnd
+  })
   const peak = windowDays.reduce<(typeof windowDays)[number] | null>(
     (best, day) => (best === null || day.kwh > best.kwh ? day : best),
     null,
@@ -92,6 +104,35 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
           Peak {formatKwh(peak.kwh)} on {formatDate(peak.date)}.
         </p>
       )}
+
+      <section className="anomalies" aria-labelledby="anomalies-title">
+        <h4 id="anomalies-title">Anomaly notes</h4>
+        <p className="anomalies__lead">
+          A day is unusual when it is at least a third above or below the median of days with
+          readings in the same calendar month.
+        </p>
+        {windowNotes.length === 0 ? (
+          <p className="anomalies__none">No unusual days in this range.</p>
+        ) : (
+          <>
+            <p className="anomalies__summary">
+              {formatNumber(windowNotes.length)}{' '}
+              {windowNotes.length === 1 ? 'day stands' : 'days stand'} out in this range.
+            </p>
+            <ul className="anomalies__list">
+              {windowNotes.map((note) => (
+                <li key={note.day}>
+                  <strong>{formatDate(note.date)}</strong>: {formatKwh(note.kwh)},{' '}
+                  {formatPercent(Math.abs(note.change))}{' '}
+                  {note.direction === 'high' ? 'above' : 'below'} the{' '}
+                  {formatMonth(note.date.getUTCFullYear(), note.date.getUTCMonth())} baseline of{' '}
+                  {formatKwh(note.baseline)}.
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <details className="daily-table">
         <summary>Daily values ({formatNumber(windowDays.length)} rows)</summary>

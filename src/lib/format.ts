@@ -60,6 +60,10 @@ export function formatRate(value: number): string {
   return rateFormatter.format(value)
 }
 
+export function formatPercent(value: number): string {
+  return percentFormatter.format(value)
+}
+
 export function formatSignedKwh(value: number): string {
   return withSign(value, formatKwh(Math.abs(value)))
 }

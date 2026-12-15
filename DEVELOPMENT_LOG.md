@@ -186,3 +186,33 @@ case (2 of 5 days with readings, total cost equal to the summary), `pnpm build`
 clean.
 
 Next: anomaly notes for the daily view.
+
+## 2026-12-15 — Anomaly notes
+
+The daily view now points out days that left the household's usual pattern.
+
+- `anomalyNotes` compares each day with readings against the median of the days
+  with readings in the same UTC calendar month, taken from the whole dataset.
+  That monthly baseline keeps winter and summer swings from reading as
+  anomalies. A day is flagged when it is at least a third above or below its
+  month's median; gap days are ignored and a month with a zero median cannot
+  produce a relative deviation.
+- The notes sit between the chart and the daily table, inside the daily section.
+  They state the rule in plain text, give a count for the selected range and
+  list each unusual day with its consumption, the percentage away from the
+  baseline and the baseline itself. The list follows the 7/30/90-day/full range
+  control.
+- `formatPercent` formats the unsigned deviation; the signed formatter stays
+  for period changes.
+- Tests cover the median and threshold, gap days, zero-median months, the
+  monthly baseline, the rendered list text and range filtering. The axe audit
+  still passes with the new section included.
+
+Verified: `pnpm typecheck` clean, 64 tests passing (60 existing, 4 new), `pnpm
+build` clean at 77.53 kB gzipped JS. Headless Chrome at 1280 and 360 px: no
+page-level horizontal overflow, no runtime errors; the default 30-day window
+shows no notes for the sample year, and the full range lists 14 unusual days
+(the January cold snap and the July holiday days, among others), with the chart
+and table showing all 365 days.
+
+Next: the bundle-budget gate and the remaining MVP polish before tagging.

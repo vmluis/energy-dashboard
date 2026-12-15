@@ -19,10 +19,10 @@ table. Two periods can be compared side by side, and the tariff is editable.
 
 ## Status
 
-Early. Import, validation, the monthly summary and the daily view are in
-place, along with period comparison and the editable tariff; anomaly notes and
-the final polish are next. The [development log](DEVELOPMENT_LOG.md) records
-decisions and what comes after, and
+Early. Import, validation, the monthly summary, the daily view, period
+comparison, the editable tariff and anomaly notes are in place; the bundle
+budget and final polish are next. The [development log](DEVELOPMENT_LOG.md)
+records decisions and what comes after, and
 [ADR 0001](docs/adr/0001-chart-layer.md) explains why the chart is drawn by
 hand instead of pulling in a charting library.
 
@@ -37,6 +37,9 @@ hand instead of pulling in a charting library.
 - Shows a daily view with a chart, a 7/30/90-day range control and the full
   range, plus the exact daily values in a table. Days without readings keep
   their slot in the chart and table and carry the standing charge only.
+- Notes unusual days in the daily view against the median of days with readings
+  in the same calendar month, stating how far each one sits above or below that
+  baseline.
 - Compares two date ranges side by side: consumption, average per reading day,
   energy cost, standing charge, total cost and days, with absolute and
   percentage changes. The default is the latest 30 days against the 30 before
@@ -111,10 +114,11 @@ The target is WCAG 2.2 AA. The import flow is keyboard-operable, focus moves to
 the result or the error after an import, and errors are announced. The daily
 range is a native radio group, so arrow keys switch it, the chart exposes a
 description of the window it draws, and the daily table holds the exact values
-behind a disclosure. Both data tables are real tables with row and column
-headers, and their scrollable regions are focusable. The tariff editor and the
-period controls are labelled forms; an invalid draft keeps the previous values
-and announces the error.
+behind a disclosure. Anomaly notes are a plain list of dates, values and
+baselines, so the explanation does not depend on the chart. Both data tables
+are real tables with row and column headers, and their scrollable regions are
+focusable. The tariff editor and the period controls are labelled forms; an
+invalid draft keeps the previous values and announces the error.
 
 `pnpm test:run` also audits the import screen, the loaded dashboard and a failed
 import with axe against the WCAG 2.2 A/AA rules. Colour contrast is not part of
