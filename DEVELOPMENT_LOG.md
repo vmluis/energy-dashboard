@@ -165,3 +165,24 @@ table.
 
 Next: anomaly notes, the bundle-budget gate, and the remaining polish before
 tagging the MVP.
+
+## 2026-12-15 — Daily standing charge on elapsed days
+
+The daily view now uses the same elapsed-day cost model as the summary, the
+monthly table and the period comparison.
+
+- `dailyTotals` fills every calendar day between the first and the last reading.
+  Days without readings have no consumption and carry the standing charge only,
+  so summing a window matches the cost of that window in the summary.
+- The daily table lists the gap days with "No readings" in the consumption
+  column, and the chart keeps drawing an empty slot for them instead of a bar.
+  The summary and chart label state how many of the covered days have readings.
+- `lastDays` now returns the last N calendar days of the filled series, as its
+  documentation already promised; the range control therefore covers the
+  selected window even when its edges have no readings.
+
+Verified: `pnpm typecheck` clean, tests passing including the sparse-window
+case (2 of 5 days with readings, total cost equal to the summary), `pnpm build`
+clean.
+
+Next: anomaly notes for the daily view.

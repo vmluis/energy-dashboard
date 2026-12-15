@@ -149,13 +149,21 @@ export function monthlyTotals(readings: readonly Reading[], tariff: Tariff): Mon
   return totals
 }
 
-/** Totals per UTC day, oldest first. Only days with readings appear. */
+/**
+ * Totals per UTC day, oldest first. Every calendar day between the first and
+ * last reading appears; days without readings keep the standing charge only.
+ */
 export function dailyTotals(readings: readonly Reading[], tariff: Tariff): DayTotal[] {
   const days = new Map<string, { kwh: number; readings: number }>()
+  let start = Infinity
+  let end = -Infinity
 
   for (const reading of readings) {
     const key = utcDayKey(reading.timestamp)
     const entry = days.get(key)
+    const day = dayNumber(reading.timestamp)
+    start = Math.min(start, day)
+    end = Math.max(end, day)
 
     if (entry === undefined) {
       days.set(key, { kwh: reading.kwh, readings: 1 })
@@ -165,15 +173,27 @@ export function dailyTotals(readings: readonly Reading[], tariff: Tariff): DayTo
     }
   }
 
-  return [...days.entries()]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([day, entry]) => ({
+  if (days.size === 0) {
+    return []
+  }
+
+  const totals: DayTotal[] = []
+
+  for (let cursor = start; cursor <= end; cursor += 1) {
+    const day = dayKeyOf(cursor)
+    const entry = days.get(day)
+    const kwh = entry?.kwh ?? 0
+
+    totals.push({
       day,
-      date: new Date(`${day}T00:00:00Z`),
-      kwh: entry.kwh,
-      cost: costOf(entry.kwh, 1, tariff),
-      readings: entry.readings,
-    }))
+      date: new Date(cursor * DAY_MS),
+      kwh,
+      cost: costOf(kwh, 1, tariff),
+      readings: entry?.readings ?? 0,
+    })
+  }
+
+  return totals
 }
 
 /** The last `count` calendar days of the series, or the whole series. */

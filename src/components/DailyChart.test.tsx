@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { dailyTotals, dayNumber } from '../lib/energy'
 import { DailyChart } from './DailyChart'
 
@@ -28,5 +28,7 @@ describe('DailyChart', () => {
     for (const label of ['1 Jan', '2 Jan', '3 Jan', '4 Jan', '5 Jan']) {
       screen.getByText(label)
     }
+    expect(document.querySelectorAll('.chart__bar')).toHaveLength(2)
+    expect(document.querySelectorAll('.chart__slot')).toHaveLength(5)
   })
 })

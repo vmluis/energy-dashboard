@@ -35,7 +35,8 @@ hand instead of pulling in a charting library.
 - Breaks the same numbers down by calendar month, including months without
   readings, because the standing charge covers every day in the range.
 - Shows a daily view with a chart, a 7/30/90-day range control and the full
-  range, plus the exact daily values in a table.
+  range, plus the exact daily values in a table. Days without readings keep
+  their slot in the chart and table and carry the standing charge only.
 - Compares two date ranges side by side: consumption, average per reading day,
   energy cost, standing charge, total cost and days, with absolute and
   percentage changes. The default is the latest 30 days against the 30 before

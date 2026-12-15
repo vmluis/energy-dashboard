@@ -37,6 +37,11 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
   const span = rangeEnd - start + 1
   const totalKwh = windowDays.reduce((total, day) => total + day.kwh, 0)
   const totalCost = windowDays.reduce((total, day) => total + day.cost, 0)
+  const readingDays = windowDays.filter((day) => day.readings > 0).length
+  const coverage =
+    readingDays === windowDays.length
+      ? `${formatNumber(windowDays.length)} days with readings`
+      : `${formatNumber(readingDays)} of ${formatNumber(windowDays.length)} days with readings`
   const peak = windowDays.reduce<(typeof windowDays)[number] | null>(
     (best, day) => (best === null || day.kwh > best.kwh ? day : best),
     null,
@@ -45,7 +50,7 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
   const chartLabel = [
     `Bar chart of daily consumption for the ${selected.label.toLowerCase()},`,
     `${formatDate(windowDays[0]?.date ?? first.date)} to ${formatDate(last.date)},`,
-    `${formatNumber(windowDays.length)} days with readings.`,
+    `${coverage}.`,
     'Exact values in the daily table.',
   ].join(' ')
 
@@ -56,8 +61,7 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
           <p className="eyebrow">Day by day</p>
           <h3 id="daily-title">Daily consumption</h3>
           <p className="daily__summary" aria-live="polite">
-            {formatNumber(windowDays.length)} days with readings · {formatKwh(totalKwh)} ·{' '}
-            {formatCurrency(totalCost)}
+            {coverage} · {formatKwh(totalKwh)} · {formatCurrency(totalCost)}
           </p>
         </div>
 
@@ -109,7 +113,13 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
               {windowDays.map((day) => (
                 <tr key={day.day}>
                   <th scope="row">{formatDate(day.date)}</th>
-                  <td className="numeric">{formatKwh(day.kwh)}</td>
+                  <td className="numeric">
+                    {day.readings === 0 ? (
+                      <span className="table__empty">No readings</span>
+                    ) : (
+                      formatKwh(day.kwh)
+                    )}
+                  </td>
                   <td className="numeric">{formatCurrency(day.cost)}</td>
                 </tr>
               ))}
@@ -124,6 +134,12 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
           </table>
         </div>
       </details>
+
+      {readingDays < windowDays.length && (
+        <p className="daily__note">
+          Days without readings keep their place and carry the standing charge only.
+        </p>
+      )}
     </section>
   )
 }

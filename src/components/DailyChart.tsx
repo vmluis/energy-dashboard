@@ -56,7 +56,7 @@ export function DailyChart({ days, start, span, label }: DailyChartProps) {
           {slots.map((index) => {
             const entry = byDay.get(start + index)
 
-            if (entry === undefined) {
+            if (entry === undefined || entry.readings === 0) {
               return <span key={index} className="chart__slot" aria-hidden="true" />
             }
 

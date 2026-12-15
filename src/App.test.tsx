@@ -97,6 +97,33 @@ describe('App', () => {
     expect(alert.textContent).toContain('"oops" is not a number')
   })
 
+  it('charges the standing charge on every day of a sparse daily window', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const file = new File(['timestamp,kwh\n2025-01-01,2\n2025-01-05,2\n'], 'sparse.csv', {
+      type: 'text/csv',
+    })
+    await user.upload(screen.getByLabelText('Choose a CSV file'), file)
+    await screen.findByRole('heading', { name: 'sparse.csv' })
+
+    expect(screen.getByText('Estimated cost').nextElementSibling?.textContent).toBe('€2.63')
+    screen.getByText(/2 of 5 days with readings/)
+    screen.getByRole('img', { name: /2 of 5 days with readings/ })
+    screen.getByText(/Days without readings keep their place/)
+
+    const daily = screen.getByRole('table', { name: 'Daily values' })
+    expect(within(daily).getAllByRole('row')).toHaveLength(7)
+    expect(within(daily).getAllByText('No readings')).toHaveLength(3)
+
+    const totalRow = within(daily).getByRole('rowheader', { name: 'Total' }).closest('tr')
+    expect(
+      within(totalRow as HTMLElement)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['4.0 kWh', '€2.63'])
+  })
+
   it('compares the latest 30 days with the 30 before them', async () => {
     const user = userEvent.setup()
     render(<App />)

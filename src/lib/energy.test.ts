@@ -119,6 +119,27 @@ describe('dailyTotals', () => {
     expect(days[1]).toMatchObject({ kwh: 4, readings: 2 })
     expect(days[1]?.cost).toBe(4 * 0.25 + 1)
   })
+
+  it('fills calendar gaps and charges the standing charge on every elapsed day', () => {
+    const readings = [
+      reading('2025-01-01T00:00:00Z', 2),
+      reading('2025-01-04T00:00:00Z', 4),
+    ]
+    const days = dailyTotals(readings, tariff)
+
+    expect(days.map((day) => day.day)).toEqual([
+      '2025-01-01',
+      '2025-01-02',
+      '2025-01-03',
+      '2025-01-04',
+    ])
+    expect(days[1]).toMatchObject({ kwh: 0, readings: 0 })
+    expect(days[1]?.cost).toBe(1)
+    expect(days.reduce((total, day) => total + day.cost, 0)).toBe(5.5)
+    expect(days.reduce((total, day) => total + day.cost, 0)).toBe(
+      summarise(readings, tariff)?.totalCost,
+    )
+  })
 })
 
 describe('lastDays', () => {
@@ -132,13 +153,33 @@ describe('lastDays', () => {
   )
 
   it('keeps the last N calendar days, gaps included', () => {
-    expect(lastDays(days, 7).map((day) => day.day)).toEqual(['2025-01-20'])
-    expect(lastDays(days, 11).map((day) => day.day)).toEqual(['2025-01-10', '2025-01-20'])
+    expect(lastDays(days, 7).map((day) => day.day)).toEqual([
+      '2025-01-14',
+      '2025-01-15',
+      '2025-01-16',
+      '2025-01-17',
+      '2025-01-18',
+      '2025-01-19',
+      '2025-01-20',
+    ])
+    expect(lastDays(days, 11).map((day) => day.day)).toEqual([
+      '2025-01-10',
+      '2025-01-11',
+      '2025-01-12',
+      '2025-01-13',
+      '2025-01-14',
+      '2025-01-15',
+      '2025-01-16',
+      '2025-01-17',
+      '2025-01-18',
+      '2025-01-19',
+      '2025-01-20',
+    ])
   })
 
   it('returns everything for the full range or a window wider than the data', () => {
-    expect(lastDays(days, 'all')).toHaveLength(3)
-    expect(lastDays(days, 400)).toHaveLength(3)
+    expect(lastDays(days, 'all')).toHaveLength(20)
+    expect(lastDays(days, 400)).toHaveLength(20)
   })
 })
 
