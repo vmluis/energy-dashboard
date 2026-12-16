@@ -21,9 +21,9 @@ table. Two periods can be compared side by side, and the tariff is editable.
 
 Early. Import, validation, the monthly summary, the daily view, period
 comparison, the editable tariff and anomaly notes are in place; the bundle
-budget and final polish are next. The [development log](DEVELOPMENT_LOG.md)
-records decisions and what comes after, and
-[ADR 0001](docs/adr/0001-chart-layer.md) explains why the chart is drawn by
+budget is enforced in the test run and final polish is next. The
+[development log](DEVELOPMENT_LOG.md) records decisions and what comes after,
+and [ADR 0001](docs/adr/0001-chart-layer.md) explains why the chart is drawn by
 hand instead of pulling in a charting library.
 
 ## What it does today
@@ -106,7 +106,10 @@ pnpm dev
 | `pnpm build` | Type-check and produce a static build in `dist/` |
 
 CI runs the type check, the tests and the production build on every pull
-request and on `main`.
+request and on `main`. `pnpm test:run` also builds the production bundle into a
+temporary directory and fails if its gzipped JavaScript exceeds 80 kB (80,000
+bytes) or its gzipped CSS exceeds 5 kB (5,000 bytes); the budgets live in
+[`src/bundle-budget.test.ts`](src/bundle-budget.test.ts).
 
 ## Accessibility
 

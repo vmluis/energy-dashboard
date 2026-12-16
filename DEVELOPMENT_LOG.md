@@ -157,11 +157,11 @@ constant in `App.tsx` is now state, and every view prices from the same model.
   monthly and daily totals.
 
 Verified: `pnpm typecheck` clean, 58 tests passing (40 existing, 18 new across
-the energy, tariff, formatting and UI tests, including the axe audit with the
-new sections), `pnpm build` clean at 76.92 kB gzipped JS. Headless Chrome at
-1280 and 360 px: no horizontal overflow, no runtime exceptions, and changing
-the tariff through the form updated both the summary cost and the comparison
-table.
++the energy, tariff, formatting and UI tests, including the axe audit with the
++new sections), `pnpm build` clean at 76.92 kB gzipped JS. Headless Chrome at
++1280 and 360 px: no horizontal overflow, no runtime exceptions, and changing
++the tariff through the form updated both the summary cost and the comparison
++table.
 
 Next: anomaly notes, the bundle-budget gate, and the remaining polish before
 tagging the MVP.
@@ -216,3 +216,33 @@ shows no notes for the sample year, and the full range lists 14 unusual days
 and table showing all 365 days.
 
 Next: the bundle-budget gate and the remaining MVP polish before tagging.
+
+## 2026-12-16 — Bundle budget
+
+The test run now guards the production bundle, so a new dependency or feature
+cannot grow the payload unnoticed.
+
+- `src/bundle-budget.test.ts` builds the app into a temporary directory through
+  Vite's programmatic build and sums every emitted `.js` and `.css` asset after
+  gzip. It fails with the current size when JavaScript passes 80 kB or CSS
+  passes 5 kB.
+- The test sets `NODE_ENV=production` around the build because Vitest starts
+  with `NODE_ENV=test`, which pulls React's development build and measures
+  about 138.6 kB instead of the shipped bundle.
+- No dependency was added: Node's `zlib` covers the measurement, so the
+  lockfile and the CI workflow stay unchanged and `pnpm test:run` carries the
+  gate.
+
+Verified: `pnpm typecheck` clean, 67 tests passing (64 existing, 3 new), `pnpm
+build` clean. The gate measures 76.70 kB gzipped JS and 3.53 kB CSS against the
+80 kB and 5 kB budgets; lowering the JavaScript limit temporarily made the test
+fail as expected.
+
+An independent review found no blocking issues. I took two follow-ups: count
+`.mjs`/`.cjs` files as scripts too, and spell out the budget in decimal bytes in
+the README. The gate uses Node's default gzip level, so it does not flatter the
+size with maximum compression. The Pages `base` value was left alone because it
+only changes the `BASE_URL` string in the bundle.
+
+Next: the remaining MVP polish (empty and error states, README and architecture
+pass) and the MVP tag.
