@@ -157,11 +157,11 @@ constant in `App.tsx` is now state, and every view prices from the same model.
   monthly and daily totals.
 
 Verified: `pnpm typecheck` clean, 58 tests passing (40 existing, 18 new across
-+the energy, tariff, formatting and UI tests, including the axe audit with the
-+new sections), `pnpm build` clean at 76.92 kB gzipped JS. Headless Chrome at
-+1280 and 360 px: no horizontal overflow, no runtime exceptions, and changing
-+the tariff through the form updated both the summary cost and the comparison
-+table.
+the energy, tariff, formatting and UI tests, including the axe audit with the
+new sections), `pnpm build` clean at 76.92 kB gzipped JS. Headless Chrome at
+1280 and 360 px: no horizontal overflow, no runtime exceptions, and changing
+the tariff through the form updated both the summary cost and the comparison
+table.
 
 Next: anomaly notes, the bundle-budget gate, and the remaining polish before
 tagging the MVP.
