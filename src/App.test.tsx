@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from './App'
@@ -95,6 +95,63 @@ describe('App', () => {
     await waitFor(() => expect(document.activeElement).toBe(alert))
     expect(alert.textContent).toContain('bad.csv')
     expect(alert.textContent).toContain('"oops" is not a number')
+  })
+
+  it('rejects a file above the size limit before reading it', async () => {
+    render(<App />)
+
+    const file = new File([new Uint8Array(5_000_001)], 'huge.csv', { type: 'text/csv' })
+    fireEvent.change(screen.getByLabelText('Choose a CSV file'), { target: { files: [file] } })
+
+    const alert = await screen.findByRole('alert')
+    await waitFor(() => expect(document.activeElement).toBe(alert))
+    expect(alert.textContent).toContain('huge.csv')
+    expect(alert.textContent).toContain('5.0 MB')
+    expect(alert.textContent).toContain('up to 5 MB')
+  })
+
+  it('reports a file that cannot be read as text', async () => {
+    render(<App />)
+
+    const file = new File(['timestamp,kwh\n2025-01-01,9\n'], 'unreadable.csv', { type: 'text/csv' })
+    Object.defineProperty(file, 'text', { value: () => Promise.reject(new Error('read failed')) })
+    fireEvent.change(screen.getByLabelText('Choose a CSV file'), { target: { files: [file] } })
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('unreadable.csv')
+    expect(alert.textContent).toContain('could not be read as text')
+  })
+
+  it('cancels a pending import and ignores its result', async () => {
+    const user = userEvent.setup()
+    let release: (text: string) => void = () => {}
+    const file = new File(['timestamp,kwh\n2025-01-01,9\n'], 'slow.csv', { type: 'text/csv' })
+    Object.defineProperty(file, 'text', {
+      value: () =>
+        new Promise<string>((resolve) => {
+          release = resolve
+        }),
+    })
+    render(<App />)
+
+    const input = screen.getByLabelText('Choose a CSV file')
+    fireEvent.change(input, { target: { files: [file] } })
+
+    const status = await screen.findByRole('status')
+    expect(status.textContent).toContain('Reading slow.csv')
+    await waitFor(() => expect(document.activeElement).toBe(status))
+
+    await user.click(screen.getByRole('button', { name: 'Cancel import' }))
+    screen.getByRole('heading', { name: 'Start with your meter data' })
+    const inputAfterCancel = screen.getByLabelText('Choose a CSV file')
+    await waitFor(() => expect(document.activeElement).toBe(inputAfterCancel))
+
+    await act(async () => {
+      release('timestamp,kwh\n2025-01-01,9\n')
+      await Promise.resolve()
+    })
+    expect(screen.queryByRole('heading', { name: 'slow.csv' })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('charges the standing charge on every day of a sparse daily window', async () => {
@@ -295,6 +352,9 @@ describe('App', () => {
     fireEvent.change(screen.getByLabelText('Current start'), {
       target: { value: '2025-01-03' },
     })
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('Current start').getAttribute('aria-invalid')).toBeNull()
+
     fireEvent.change(screen.getByLabelText('Previous end'), {
       target: { value: '2025-01-01' },
     })

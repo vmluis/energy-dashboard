@@ -12,6 +12,8 @@ type View =
   | { status: 'error'; fileName: string; message: string }
   | { status: 'loaded'; readings: Reading[]; source: string }
 
+const MAX_FILE_BYTES = 5_000_000
+
 export default function App() {
   const [view, setView] = useState<View>(() =>
     new URLSearchParams(window.location.search).has('sample')
@@ -25,7 +27,7 @@ export default function App() {
   const requestId = useRef(0)
   const summaryRef = useRef<HTMLElement>(null)
   const errorRef = useRef<HTMLDivElement>(null)
-  const loadingRef = useRef<HTMLParagraphElement>(null)
+  const loadingRef = useRef<HTMLDivElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -44,10 +46,25 @@ export default function App() {
   async function importFile(file: File) {
     const id = requestId.current + 1
     requestId.current = id
+
+    if (file.size > MAX_FILE_BYTES) {
+      setView({
+        status: 'error',
+        fileName: file.name,
+        message: `This file is ${formatFileSize(file.size)}; the import accepts files up to 5 MB.`,
+      })
+      return
+    }
+
     setView({ status: 'loading', fileName: file.name })
 
     try {
       const text = await file.text()
+
+      if (requestId.current !== id) {
+        return
+      }
+
       const readings = parseReadingsCsv(text)
 
       if (requestId.current === id) {
@@ -68,6 +85,12 @@ export default function App() {
   function loadSample() {
     requestId.current += 1
     setView({ status: 'loaded', readings: createSampleYear(), source: 'Sample year 2025' })
+  }
+
+  function cancelImport() {
+    requestId.current += 1
+    setReturningToImport(true)
+    setView({ status: 'empty' })
   }
 
   function handleInputChange(event: ChangeEvent<HTMLInputElement>) {
@@ -138,9 +161,12 @@ export default function App() {
               )}
 
               {view.status === 'loading' ? (
-                <p className="loading" role="status" tabIndex={-1} ref={loadingRef}>
-                  Reading {view.fileName}…
-                </p>
+                <div className="loading" role="status" tabIndex={-1} ref={loadingRef}>
+                  <p className="loading__text">Reading {view.fileName}…</p>
+                  <button type="button" className="button button--ghost" onClick={cancelImport}>
+                    Cancel import
+                  </button>
+                </div>
               ) : (
                 <div
                   className={`dropzone${dragging ? ' dropzone--active' : ''}`}
@@ -215,4 +241,16 @@ export default function App() {
       </footer>
     </>
   )
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes >= 1_000_000) {
+    return `${(bytes / 1_000_000).toFixed(1)} MB`
+  }
+
+  if (bytes >= 1_000) {
+    return `${Math.round(bytes / 1_000)} kB`
+  }
+
+  return `${bytes} bytes`
 }

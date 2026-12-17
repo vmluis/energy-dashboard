@@ -48,8 +48,8 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
   const readingDays = windowDays.filter((day) => day.readings > 0).length
   const coverage =
     readingDays === windowDays.length
-      ? `${formatNumber(windowDays.length)} days with readings`
-      : `${formatNumber(readingDays)} of ${formatNumber(windowDays.length)} days with readings`
+      ? `${formatNumber(windowDays.length)} ${windowDays.length === 1 ? 'day' : 'days'} with readings`
+      : `${formatNumber(readingDays)} of ${formatNumber(windowDays.length)} ${windowDays.length === 1 ? 'day' : 'days'} with readings`
   const windowNotes = notes.filter((note) => {
     const day = dayNumber(note.date)
     return day >= start && day <= rangeEnd
@@ -73,7 +73,7 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
           <p className="eyebrow">Day by day</p>
           <h3 id="daily-title">Daily consumption</h3>
           <p className="daily__summary" aria-live="polite">
-            {coverage} · {formatKwh(totalKwh)} · {formatCurrency(totalCost)}
+            {selected.label}: {coverage} · {formatKwh(totalKwh)} · {formatCurrency(totalCost)}
           </p>
         </div>
 

@@ -52,6 +52,7 @@ export function PeriodComparison({ readings, tariff }: PeriodComparisonProps) {
   )
   const [error, setError] = useState<string | null>(null)
   const [invalid, setInvalid] = useState<PeriodField[]>([])
+  const [status, setStatus] = useState('')
 
   if (defaults === null || draft === null || periods === null || coverage === null) {
     return (
@@ -87,14 +88,26 @@ export function PeriodComparison({ readings, tariff }: PeriodComparisonProps) {
     setPeriods(result.periods)
     setError(null)
     setInvalid([])
+    setStatus(
+      `Comparison updated: ${formatDayKey(result.periods.previous.start)} – ${formatDayKey(result.periods.previous.end)} against ${formatDayKey(result.periods.current.start)} – ${formatDayKey(result.periods.current.end)}.`,
+    )
   }
 
   function update(field: PeriodField, value: string) {
-    setDraft((currentDraft) => (currentDraft === null ? null : { ...currentDraft, [field]: value }))
+    const nextDraft = { ...activeDraft, [field]: value }
+    setDraft(nextDraft)
+    setStatus('')
 
     if (error !== null) {
-      setError(null)
-      setInvalid([])
+      const result = validatePeriods(nextDraft, activeCoverage)
+
+      if (result.periods !== undefined) {
+        setError(null)
+        setInvalid([])
+      } else {
+        setError(result.error ?? 'Enter a start and end date for both periods.')
+        setInvalid(result.invalid ?? [])
+      }
     }
   }
 
@@ -224,6 +237,10 @@ export function PeriodComparison({ readings, tariff }: PeriodComparisonProps) {
           </tbody>
         </table>
       </div>
+
+      <p className="form-status" role="status">
+        {status}
+      </p>
 
       <p className="comparison__note">
         Dates outside the imported readings are trimmed to its first and last day. Days without
@@ -398,4 +415,9 @@ function formatDays(value: number): string {
 
 function formatSignedDays(value: number): string {
   return `${formatSignedNumber(value)} ${Math.abs(value) === 1 ? 'day' : 'days'}`
+}
+
+function formatDayKey(value: string): string {
+  const day = parseDayKey(value)
+  return day === null ? value : formatDate(new Date(day * 86_400_000))
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { formatRate } from '../lib/format'
 import { DEFAULT_TARIFF, parseTariff, tariffDraft } from '../lib/tariff'
 import type { TariffDraft, TariffField } from '../lib/tariff'
 import type { Tariff } from '../types'
@@ -12,6 +13,7 @@ interface TariffEditorProps {
 export function TariffEditor({ tariff, onChange }: TariffEditorProps) {
   const [draft, setDraft] = useState<TariffDraft>(() => tariffDraft(tariff))
   const [errors, setErrors] = useState<Partial<Record<TariffField, string>>>({})
+  const [status, setStatus] = useState('')
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -19,21 +21,27 @@ export function TariffEditor({ tariff, onChange }: TariffEditorProps) {
 
     if (!result.ok) {
       setErrors(result.errors)
+      setStatus('')
       return
     }
 
     setErrors({})
+    setStatus(
+      `Tariff applied: ${formatRate(result.tariff.energyPerKwh)} per kWh and ${formatRate(result.tariff.standingChargePerDay)} per day.`,
+    )
     onChange(result.tariff)
   }
 
   function restoreDefault() {
     setDraft(tariffDraft(DEFAULT_TARIFF))
     setErrors({})
+    setStatus('Default tariff restored.')
     onChange(DEFAULT_TARIFF)
   }
 
   function update(field: TariffField, value: string) {
     setDraft((current) => ({ ...current, [field]: value }))
+    setStatus('')
     setErrors((current) => {
       if (current[field] === undefined) {
         return current
@@ -101,6 +109,9 @@ export function TariffEditor({ tariff, onChange }: TariffEditorProps) {
             Restore default
           </button>
         </div>
+        <p className="form-status" role="status">
+          {status}
+        </p>
       </form>
     </details>
   )

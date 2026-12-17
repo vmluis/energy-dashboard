@@ -105,12 +105,17 @@ function peakOf(days: readonly DayTotal[]): number {
 
 /** Round the axis to a readable step with at most six gridlines. */
 function yAxis(peak: number): { max: number; ticks: number[] } {
-  const rough = Math.max(peak, 1)
+  const rough = Number.isFinite(peak) && peak > 0 ? Math.max(peak, 1) : 1
   const magnitude = 10 ** Math.floor(Math.log10(rough / 4))
   const step =
     [1, 2, 2.5, 5, 10].map((factor) => factor * magnitude).find((candidate) => rough / candidate <= 6) ??
     10 * magnitude
   const max = Math.ceil(rough / step) * step
+
+  if (!Number.isFinite(max) || max <= 0) {
+    return { max: 1, ticks: [0, 1] }
+  }
+
   const ticks: number[] = []
 
   for (let value = 0; value <= max + step / 1000; value += step) {

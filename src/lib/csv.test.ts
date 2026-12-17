@@ -92,4 +92,16 @@ describe('parseReadingsCsv', () => {
   it('rejects conversational dates that are not ISO 8601', () => {
     expect(() => parseReadingsCsv('timestamp,kwh\n01/02/2025,9')).toThrow(/ISO 8601/)
   })
+
+  it('rejects readings that span more than ten years', () => {
+    expect(() =>
+      parseReadingsCsv('timestamp,kwh\n2000-01-01,1\n2020-01-01,1'),
+    ).toThrow(/covers up to 10 years/)
+  })
+
+  it('rejects consumption above the supported range', () => {
+    expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,1000001')).toThrow(
+      /Line 2: Consumption above 1,000,000 kWh/,
+    )
+  })
 })

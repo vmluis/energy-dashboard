@@ -46,8 +46,8 @@ export function Results({
           <p className="eyebrow">Imported</p>
           <h2 id="results-title">{source}</h2>
           <p className="results__meta">
-            {formatNumber(readings.length)} readings · {formatDate(summary.first)} –{' '}
-            {formatDate(summary.last)}
+            {formatNumber(readings.length)} {readings.length === 1 ? 'reading' : 'readings'} ·{' '}
+            {formatDate(summary.first)} – {formatDate(summary.last)}
           </p>
         </div>
         <button type="button" className="button button--ghost" onClick={onReset}>

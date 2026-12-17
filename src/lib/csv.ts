@@ -12,6 +12,9 @@ const ISO_DATE =
 
 const DATE_HEADERS = new Set(['timestamp', 'date', 'datetime', 'time'])
 const KWH_HEADERS = new Set(['kwh', 'consumption', 'energy'])
+const MAX_SPAN_DAYS = 3653
+const MAX_KWH = 1_000_000
+const DAY_MS = 86_400_000
 
 /**
  * Parse a CSV file of meter readings.
@@ -90,6 +93,28 @@ export function parseReadingsCsv(text: string): Reading[] {
     previousTimestamp = timestamp.getTime()
 
     readings.push({ timestamp, kwh })
+  }
+
+  const first = readings[0]
+  const last = readings[readings.length - 1]
+
+  if (first !== undefined && last !== undefined) {
+    const span =
+      Math.floor(
+        Date.UTC(last.timestamp.getUTCFullYear(), last.timestamp.getUTCMonth(), last.timestamp.getUTCDate()) /
+          DAY_MS,
+      ) -
+      Math.floor(
+        Date.UTC(first.timestamp.getUTCFullYear(), first.timestamp.getUTCMonth(), first.timestamp.getUTCDate()) /
+          DAY_MS,
+      ) +
+      1
+
+    if (span > MAX_SPAN_DAYS) {
+      throw new CsvParseError(
+        `The readings span ${span} days; the dashboard covers up to 10 years.`,
+      )
+    }
   }
 
   return readings
@@ -180,6 +205,13 @@ function parseKwh(raw: string | undefined, delimiter: string, line: number): num
 
   if (!Number.isFinite(kwh)) {
     throw new CsvParseError(`"${raw}" is not a number.`, line)
+  }
+
+  if (kwh > MAX_KWH) {
+    throw new CsvParseError(
+      'Consumption above 1,000,000 kWh is outside the supported range.',
+      line,
+    )
   }
 
   if (kwh < 0) {

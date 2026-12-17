@@ -246,3 +246,27 @@ only changes the `BASE_URL` string in the bundle.
 
 Next: the remaining MVP polish (empty and error states, README and architecture
 pass) and the MVP tag.
+
+## 2026-12-17 — MVP polish: import guards and update feedback
+
+The remaining empty, loading and error states got a pass, along with the update
+feedback and the input limits an independent review found missing.
+
+- Imports are capped at 5 MB before the file is read, and a pending import can
+  be cancelled; cancelling returns focus to the file picker and a read that
+  finishes later cannot load the file. The CSV parser rejects ranges longer than
+  ten years and readings above 1,000,000 kWh with a clear error, so a typo cannot
+  allocate millions of daily rows or non-finite chart ticks.
+- The tariff editor and the period comparison announce applied changes in a
+  polite status region. Editing a period with a visible error now revalidates
+  the draft, so fixed fields lose `aria-invalid` immediately instead of waiting
+  for the next submit.
+- The daily live summary includes the selected range label, so switching range
+  on a short dataset still changes the announcement. Single readings and days
+  are singularised in the results and daily summary.
+- The bundle budget still passes at 78.04 kB gzipped JavaScript and 3.58 kB
+  gzipped CSS.
+
+Verified: `pnpm typecheck` clean, 72 tests passing (67 existing, 5 new across
+CSV parsing, the import state machine and period validation), `pnpm build`
+clean.
