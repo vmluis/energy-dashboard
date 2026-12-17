@@ -270,3 +270,16 @@ feedback and the input limits an independent review found missing.
 Verified: `pnpm typecheck` clean, 72 tests passing (67 existing, 5 new across
 CSV parsing, the import state machine and period validation), `pnpm build`
 clean.
+
+## 2026-12-17 — MVP documentation pass and tag
+
+The README now states the MVP status and the import limits, and
+`docs/architecture.md` records the module map, state ownership, data flow, cost
+model, accessibility approach, quality gates and accepted limits in one place.
+The architecture pass confirmed the boundaries already in the code: `lib/`
+holds pure parsing, calculation, tariff and formatting modules, `App` owns the
+dataset and import state, and the views own only their interaction state.
+
+With the test run green, the MVP is tagged `v1.0.0`. Next: start the
+`accessible-ui` extraction with the formatting module, keeping the dashboard as
+the first consumer.

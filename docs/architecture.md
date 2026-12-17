@@ -1,0 +1,66 @@
+# Architecture
+
+The dashboard is a static React application with no backend and no router. A
+dataset lives in memory for the lifetime of the tab, and every view is derived
+from it and the current tariff.
+
+## Module map
+
+- `src/App.tsx` owns the import state machine (`empty`, `loading`, `error`,
+  `loaded`), the readings, the tariff and the `?sample=1` deep link. It rejects
+  files over 5 MB before reading them, allows a pending import to be cancelled,
+  and moves focus to the loading status, the results or the error alert.
+- `src/lib/csv.ts` parses and validates the file. It returns `Reading[]` or a
+  `CsvParseError` carrying the failing line. It also enforces the ten-year range
+  and the per-reading consumption cap.
+- `src/lib/energy.ts` holds the pure calculations: `summarise`,
+  `monthlyTotals`, `dailyTotals`, `lastDays`, `anomalyNotes`, `periodSummary`,
+  `defaultPeriods`, `costBreakdown` and the UTC day helpers. It has no React
+  dependency.
+- `src/lib/tariff.ts` validates the tariff draft and holds the default rates.
+  `src/lib/format.ts` owns the `Intl` formatters.
+- `src/components/Results.tsx` lays out the summary, tariff editor, daily view,
+  period comparison and monthly table. `DailyView` and `DailyChart` render the
+  daily section, `PeriodComparison` owns the period drafts, and `TariffEditor`
+  owns the tariff draft.
+- `src/data/sample.ts` generates the deterministic sample year used by the
+  deep link and the "Load a sample year" button.
+
+## Data flow
+
+`File` → `parseReadingsCsv` → `Reading[]` in `App` state → derived views. On a
+tariff change the same `Reading[]` is priced again; nothing is copied or
+re-imported. `Results` passes the readings and tariff down, while each view
+keeps its own interaction state (selected daily range, period draft, tariff
+draft). The primary actions still live in `App`, which is why a cancelled
+import cannot overwrite a newer state update: every read carries a request id.
+
+Every cost path uses `costBreakdown` so the summary, monthly table, daily view
+and comparison cannot drift apart. Energy is `kWh × rate`; standing charge is
+`calendar days × daily rate`, where calendar days include gaps between the first
+and last reading. Dates are bucketed by UTC day for deterministic results across
+machines and time zones.
+
+## Accessibility and quality gates
+
+The target is WCAG 2.2 AA. The chart is one `role="img"` with a generated label
+and the table is the exact-value path. Range controls are native radio inputs,
+tables have captions and scoped headers, scrollable regions are focusable, and
+errors are announced and associated with their fields. Update confirmations use
+a polite status region. `pnpm test:run` runs the axe audit against the import,
+loaded and failed-import states (colour contrast is checked manually in a
+browser) and builds the production bundle into a temporary directory to enforce
+the 80,000-byte JavaScript and 5,000-byte CSS gzipped budgets.
+
+## Trade-offs and limits
+
+- No backend or persistence: a reload loses the dataset.
+- No charting dependency (ADR 0001); the chart has no zoom, pan or rich
+  tooltips and bars become thin at the full-year view.
+- The parser and all derived totals run on the main thread. The 5 MB, ten-year
+  and per-reading caps bound the work so a bad file fails with a message instead
+  of hanging the tab.
+- Only one dataset is loaded at a time; comparing periods means two date ranges
+  inside that dataset.
+- The sample year is generated in code and also shipped as a downloadable CSV,
+  so the demo and the importer exercise the same format.

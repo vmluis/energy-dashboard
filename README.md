@@ -19,12 +19,13 @@ table. Two periods can be compared side by side, and the tariff is editable.
 
 ## Status
 
-Early. Import, validation, the monthly summary, the daily view, period
-comparison, the editable tariff and anomaly notes are in place; the bundle
-budget is enforced in the test run and final polish is next. The
-[development log](DEVELOPMENT_LOG.md) records decisions and what comes after,
-and [ADR 0001](docs/adr/0001-chart-layer.md) explains why the chart is drawn by
-hand instead of pulling in a charting library.
+MVP (`v1.0.0`). Import, validation, the monthly summary, the daily view, period
+comparison, the editable tariff, anomaly notes, the accessibility audit and the
+bundle budget are in place. The [development log](DEVELOPMENT_LOG.md) records
+decisions and what comes after, [ADR 0001](docs/adr/0001-chart-layer.md)
+explains why the chart is drawn by hand instead of pulling in a charting
+library, and [docs/architecture.md](docs/architecture.md) maps the modules and
+the data flow.
 
 ## What it does today
 
@@ -46,6 +47,8 @@ hand instead of pulling in a charting library.
   them.
 - Prices every view from an editable tariff (energy rate per kWh and standing
   charge per day), with a one-click restore of the default rates.
+- Caps a file at 5 MB and a dataset at ten years (3,653 days), rejects a single
+  reading above 1,000,000 kWh, and lets a pending import be cancelled.
 - Keeps the file in the tab: no account, no upload, no backend.
 
 ## Trying it
@@ -77,7 +80,9 @@ Negative values, impossible dates, repeated timestamps, rows with more cells
 than the header and ambiguous formats are rejected with the failing line
 instead of guessed. Timestamps without an offset are read as UTC wall-clock
 values, and days and months are bucketed by that UTC date, so a dataset groups
-the same way on every machine.
+the same way on every machine. Files are limited to 5 MB, a dataset may span up
+to ten years (3,653 calendar days), and a single reading above 1,000,000 kWh is
+rejected as unsupported.
 
 ## Stack
 
@@ -86,7 +91,9 @@ keeps deployment simple, and consumption data never leaves the browser. The
 CSV parser is a small hand-written module with its own tests, because the
 diagnostics (line numbers, specific reasons) are part of the product. The daily
 chart is built from the layout engine rather than a charting dependency; the
-trade-off is recorded in [ADR 0001](docs/adr/0001-chart-layer.md).
+trade-off is recorded in [ADR 0001](docs/adr/0001-chart-layer.md). The module
+map, state ownership and data flow are in
+[docs/architecture.md](docs/architecture.md).
 
 ## Development
 
@@ -118,10 +125,12 @@ the result or the error after an import, and errors are announced. The daily
 range is a native radio group, so arrow keys switch it, the chart exposes a
 description of the window it draws, and the daily table holds the exact values
 behind a disclosure. Anomaly notes are a plain list of dates, values and
-baselines, so the explanation does not depend on the chart. Both data tables
-are real tables with row and column headers, and their scrollable regions are
-focusable. The tariff editor and the period controls are labelled forms; an
-invalid draft keeps the previous values and announces the error.
+baselines, so the explanation does not depend on the chart. All three data
+tables are real tables with row and column headers, and their scrollable regions
+are focusable. The tariff editor and the period controls are labelled forms; an
+invalid draft keeps the previous values and announces the error, and a valid
+change is confirmed in a polite status region. A pending import can be
+cancelled and returns focus to the file picker.
 
 `pnpm test:run` also audits the import screen, the loaded dashboard and a failed
 import with axe against the WCAG 2.2 A/AA rules. Colour contrast is not part of
