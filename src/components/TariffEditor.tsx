@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { formatRate } from '../lib/format'
+import { formatRate } from '@vmluis/accessible-ui'
 import { DEFAULT_TARIFF, parseTariff, tariffDraft } from '../lib/tariff'
 import type { TariffDraft, TariffField } from '../lib/tariff'
 import type { Tariff } from '../types'

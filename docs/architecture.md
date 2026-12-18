@@ -18,7 +18,8 @@ from it and the current tariff.
   `defaultPeriods`, `costBreakdown` and the UTC day helpers. It has no React
   dependency.
 - `src/lib/tariff.ts` validates the tariff draft and holds the default rates.
-  `src/lib/format.ts` owns the `Intl` formatters.
+  The `Intl` formatters live in the `@vmluis/accessible-ui` package, pinned to
+  the `v0.1.0` tag; the dashboard has no local copy.
 - `src/components/Results.tsx` lays out the summary, tariff editor, daily view,
   period comparison and monthly table. `DailyView` and `DailyChart` render the
   daily section, `PeriodComparison` owns the period drafts, and `TariffEditor`

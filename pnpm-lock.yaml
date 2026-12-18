@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@vmluis/accessible-ui':
+        specifier: github:vmluis/accessible-ui#v0.1.0
+        version: https://codeload.github.com/vmluis/accessible-ui/tar.gz/9397dfc625eeaa0429e514e81bfd33d14a8d3b38
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -386,6 +389,11 @@ packages:
 
   '@vitest/spy@5.1.2':
     resolution: {integrity: sha512-PQl0/3+p9GaY71+MHywN6oyHfLhVDD5kcbm7oNRldA2F0ExMU3S8RQdnpteJ9gFAdK5P6KCgE6LqCpUgy57KzA==}
+
+  '@vmluis/accessible-ui@https://codeload.github.com/vmluis/accessible-ui/tar.gz/9397dfc625eeaa0429e514e81bfd33d14a8d3b38':
+    resolution: {gitHosted: true, integrity: sha512-y/rVN/mn2xJwfxyhiritqUvpyTw2hGh+Ue9THtrhEjAzs/ll4Zq7jbd27KjrY5gnfQbe98q1SJqek+a3dhklzg==, tarball: https://codeload.github.com/vmluis/accessible-ui/tar.gz/9397dfc625eeaa0429e514e81bfd33d14a8d3b38}
+    version: 0.1.0
+    engines: {node: '>=22'}
 
   ansi-regex@5.0.1:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
@@ -1000,6 +1008,8 @@ snapshots:
       vite: 8.4.2(@types/node@26.6.12)
 
   '@vitest/spy@5.1.2': {}
+
+  '@vmluis/accessible-ui@https://codeload.github.com/vmluis/accessible-ui/tar.gz/9397dfc625eeaa0429e514e81bfd33d14a8d3b38': {}
 
   ansi-regex@5.0.1: {}
 

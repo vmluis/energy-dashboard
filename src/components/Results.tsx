@@ -1,5 +1,4 @@
 import type { RefObject } from 'react'
-import { monthlyTotals, summarise } from '../lib/energy'
 import {
   formatCurrency,
   formatDate,
@@ -7,7 +6,8 @@ import {
   formatMonth,
   formatNumber,
   formatRate,
-} from '../lib/format'
+} from '@vmluis/accessible-ui'
+import { monthlyTotals, summarise } from '../lib/energy'
 import type { Reading, Tariff } from '../types'
 import { DailyView } from './DailyView'
 import { PeriodComparison } from './PeriodComparison'

@@ -1,13 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
-  defaultPeriods,
-  parseDayKey,
-  periodSummary,
-  readingRange,
-} from '../lib/energy'
-import type { PeriodPair, PeriodRange, PeriodSummary } from '../lib/energy'
-import {
   formatCurrency,
   formatDate,
   formatKwh,
@@ -16,7 +9,14 @@ import {
   formatSignedKwh,
   formatSignedNumber,
   formatSignedPercent,
-} from '../lib/format'
+} from '@vmluis/accessible-ui'
+import {
+  defaultPeriods,
+  parseDayKey,
+  periodSummary,
+  readingRange,
+} from '../lib/energy'
+import type { PeriodPair, PeriodRange, PeriodSummary } from '../lib/energy'
 import type { Reading, Tariff } from '../types'
 
 type PeriodField = 'currentStart' | 'currentEnd' | 'previousStart' | 'previousEnd'

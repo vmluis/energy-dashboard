@@ -283,3 +283,25 @@ dataset and import state, and the views own only their interaction state.
 With the test run green, the MVP is tagged `v1.0.0`. Next: start the
 `accessible-ui` extraction with the formatting module, keeping the dashboard as
 the first consumer.
+
+## 2026-12-18 — Formatting helpers come from accessible-ui
+
+The local `src/lib/format.ts` copy is gone. The dashboard now imports the
+`Intl` formatting helpers from
+[accessible-ui](https://github.com/vmluis/accessible-ui), pinned to tag
+`v0.1.0` (`github:vmluis/accessible-ui#v0.1.0`). The lockfile records the tag's
+commit and CI installs it from GitHub, so there is no copy of the module left
+to drift.
+
+The format tests moved with the module to the library. The dashboard suite
+keeps the assertions that go through the UI and energy calculations, and the
+axe audit and bundle budget run against the package-backed build. The module
+map and README name the package and the tag.
+
+Verified with the pinned dependency before publishing: `pnpm typecheck` clean,
+66 tests passing (72 before the move, minus the 6 format tests that went with
+the module), `pnpm build` clean at 78.04 kB gzipped JS and 3.58 kB gzipped CSS.
+The bundle budget gate still passes.
+
+Next: the browser pass over the import cancel and validation feedback, then
+consider moving the chart shell once a second consumer needs it.

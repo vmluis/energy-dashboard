@@ -16,6 +16,7 @@
     "test:run": "vitest run"
   },
   "dependencies": {
+    "@vmluis/accessible-ui": "github:vmluis/accessible-ui#v0.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

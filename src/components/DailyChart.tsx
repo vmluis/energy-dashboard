@@ -1,6 +1,6 @@
+import { formatNumber, formatShortDate } from '@vmluis/accessible-ui'
 import type { DayTotal } from '../lib/energy'
 import { dayNumber } from '../lib/energy'
-import { formatNumber, formatShortDate } from '../lib/format'
 
 const DAY_MS = 86_400_000
 

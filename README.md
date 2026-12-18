@@ -94,6 +94,9 @@ chart is built from the layout engine rather than a charting dependency; the
 trade-off is recorded in [ADR 0001](docs/adr/0001-chart-layer.md). The module
 map, state ownership and data flow are in
 [docs/architecture.md](docs/architecture.md).
+The `Intl` formatting helpers come from
+[accessible-ui](https://github.com/vmluis/accessible-ui), pinned to the
+`v0.1.0` tag, instead of a local copy.
 
 ## Development
 

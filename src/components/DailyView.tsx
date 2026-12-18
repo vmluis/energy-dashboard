@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { anomalyNotes, dailyTotals, dayNumber, lastDays } from '../lib/energy'
 import {
   formatCurrency,
   formatDate,
@@ -7,7 +6,8 @@ import {
   formatMonth,
   formatNumber,
   formatPercent,
-} from '../lib/format'
+} from '@vmluis/accessible-ui'
+import { anomalyNotes, dailyTotals, dayNumber, lastDays } from '../lib/energy'
 import type { Reading, Tariff } from '../types'
 import { DailyChart } from './DailyChart'
 
