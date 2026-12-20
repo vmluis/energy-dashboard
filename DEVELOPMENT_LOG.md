@@ -305,3 +305,23 @@ The bundle budget gate still passes.
 
 Next: the browser pass over the import cancel and validation feedback, then
 consider moving the chart shell once a second consumer needs it.
+
+## 2026-12-20 — Dashboard dev dependencies refreshed
+
+Sunday maintenance. `pnpm outdated` found five stale dev dependencies in
+`energy-dashboard`, all old enough to pass pnpm 12's release-age policy:
+`@testing-library/user-event` 14.6.14 → 14.6.15, `@types/react` 19.3.3 →
+19.3.4, `jsdom` 31.0.1 → 31.3.0, `typescript` 7.0.2 → 7.1.2 and `vite` 8.4.2
+→ 8.4.4. `pnpm update --latest` refreshed the manifest and re-resolved the
+lockfile; the newer Vite, Rolldown and jsdom releases brought their own
+transitive updates. `accessible-ui` was already current and is unchanged.
+
+Verified from a clean copy with `pnpm install --frozen-lockfile`: typecheck
+clean, 66 tests passing (including the axe audit and the bundle-budget gate),
+`pnpm build` clean at 77.66 kB gzipped JS and 3.58 kB gzipped CSS. `pnpm audit
+--audit-level high` reports no known vulnerabilities and `pnpm outdated` is
+clean in both repositories. Headless Chrome rendered the production
+`?sample=1` demo with its sample-year results.
+
+Next: the manual screen-reader pass is still pending. No application code or
+behaviour changed here.
