@@ -48,10 +48,12 @@ The target is WCAG 2.2 AA. The chart is one `role="img"` with a generated label
 and the table is the exact-value path. Range controls are native radio inputs,
 tables have captions and scoped headers, scrollable regions are focusable, and
 errors are announced and associated with their fields. Update confirmations use
-a polite status region. `pnpm test:run` runs the axe audit against the import,
-loaded and failed-import states (colour contrast is checked manually in a
-browser) and builds the production bundle into a temporary directory to enforce
-the 80,000-byte JavaScript and 5,000-byte CSS gzipped budgets.
+a polite status region. `pnpm lint` runs oxlint's correctness and suspicious
+rules with the TypeScript, React, jsx-a11y, Vitest and import plugins.
+`pnpm test:run` runs the axe audit against the import, loaded and failed-import
+states (colour contrast is checked manually in a browser) and builds the
+production bundle into a temporary directory to enforce the 80,000-byte
+JavaScript and 5,000-byte CSS gzipped budgets.
 
 ## Trade-offs and limits
 

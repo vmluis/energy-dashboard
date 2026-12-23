@@ -21,7 +21,7 @@ export default function App() {
       : { status: 'empty' },
   )
   const [dragging, setDragging] = useState(false)
-  const [returningToImport, setReturningToImport] = useState(false)
+  const returningToImport = useRef(false)
   const [tariff, setTariff] = useState<Tariff>(DEFAULT_TARIFF)
 
   const requestId = useRef(0)
@@ -37,11 +37,11 @@ export default function App() {
       summaryRef.current?.focus()
     } else if (view.status === 'error') {
       errorRef.current?.focus()
-    } else if (view.status === 'empty' && returningToImport) {
+    } else if (view.status === 'empty' && returningToImport.current) {
       fileInputRef.current?.focus()
-      setReturningToImport(false)
+      returningToImport.current = false
     }
-  }, [view.status, returningToImport])
+  }, [view.status])
 
   async function importFile(file: File) {
     const id = requestId.current + 1
@@ -89,7 +89,7 @@ export default function App() {
 
   function cancelImport() {
     requestId.current += 1
-    setReturningToImport(true)
+    returningToImport.current = true
     setView({ status: 'empty' })
   }
 
@@ -114,7 +114,7 @@ export default function App() {
 
   function reset() {
     requestId.current += 1
-    setReturningToImport(true)
+    returningToImport.current = true
     setView({ status: 'empty' })
   }
 

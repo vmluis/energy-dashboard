@@ -325,3 +325,34 @@ clean in both repositories. Headless Chrome rendered the production
 
 Next: the manual screen-reader pass is still pending. No application code or
 behaviour changed here.
+
+## 2026-12-23 — Lint gate with oxlint
+
+CI now runs a lint check before type-checking. typescript-eslint 8.77 does not
+support the repository's TypeScript 7.1 yet (its parser peer stops below 6.1),
+so the gate uses oxlint 1.99.0 instead. It parses TypeScript and TSX directly,
+and the version is pinned in `package.json` and the lockfile.
+
+- `.oxlintrc.json` enables the correctness and suspicious categories as errors
+  with the TypeScript, unicorn, oxc, React, jsx-a11y, Vitest and import plugins.
+  The react-in-jsx-scope rule is off for the automatic JSX runtime. The CSS
+  side-effect imports, ARIA roles and tabbable scrollable regions are deliberate
+  accessibility choices. `unicorn/no-array-sort` asks for `toSorted`, which the
+  ES2022 target lacks, and the two Vitest rules do not recognise the custom
+  `expect` message or the axe helper. The function-scoping suggestion for the
+  slow-file resolver in a test was also left off.
+- Lint found one real state issue: `App.tsx` cleared the returning-to-import
+  flag with `setState` inside its focus effect, causing an extra render. The
+  flag is now a ref cleared after focus returns, so the effect only synchronises
+  focus with the DOM.
+
+Verified with a frozen lockfile: `pnpm lint` clean (20 files, 223 rules),
+`pnpm typecheck` clean, 66 tests passing and `pnpm build` clean at 77.67 kB
+gzipped JS and 3.58 kB gzipped CSS. A temporary `debugger` statement made lint
+fail. Headless Chrome against the production build confirmed arrow keys move
+the daily range from 30 to 90 days and update the summary and chart label;
+clearing and cancelling a pending import both return focus to the file picker,
+a late read resolution is ignored, and there are no console or runtime errors.
+
+Next: keep the manual screen-reader pass on the list, then decide whether a
+formatting check is worth adding now that lint is covered.

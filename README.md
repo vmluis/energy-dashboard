@@ -110,16 +110,17 @@ pnpm dev
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Start the Vite dev server |
+| `pnpm lint` | Lint source, tests and Vite config with oxlint |
 | `pnpm typecheck` | Type-check without emitting |
 | `pnpm test` | Run the test suite in watch mode |
 | `pnpm test:run` | Run the test suite once (CI) |
 | `pnpm build` | Type-check and produce a static build in `dist/` |
 
-CI runs the type check, the tests and the production build on every pull
-request and on `main`. `pnpm test:run` also builds the production bundle into a
-temporary directory and fails if its gzipped JavaScript exceeds 80 kB (80,000
-bytes) or its gzipped CSS exceeds 5 kB (5,000 bytes); the budgets live in
-[`src/bundle-budget.test.ts`](src/bundle-budget.test.ts).
+CI runs the lint check, the type check, the tests and the production build on
+every pull request and on `main`. `pnpm test:run` also builds the production
+bundle into a temporary directory and fails if its gzipped JavaScript exceeds
+80 kB (80,000 bytes) or its gzipped CSS exceeds 5 kB (5,000 bytes); the budgets
+live in [`src/bundle-budget.test.ts`](src/bundle-budget.test.ts).
 
 ## Accessibility
 
