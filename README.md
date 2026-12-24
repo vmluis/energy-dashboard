@@ -138,8 +138,9 @@ cancelled and returns focus to the file picker.
 
 `pnpm test:run` also audits the import screen, the loaded dashboard and a failed
 import with axe against the WCAG 2.2 A/AA rules. Colour contrast is not part of
-that pass: jsdom lays nothing out, so the contrast check stays manual in the
-browser.
+that pass: jsdom lays nothing out, so text contrast stays a manual browser
+check. The non-text contrast of form control borders against their adjacent
+colours is guarded by `src/contrast.test.ts`, which reads the style tokens.
 
 ## License
 

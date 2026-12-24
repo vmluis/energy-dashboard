@@ -356,3 +356,38 @@ a late read resolution is ignored, and there are no console or runtime errors.
 
 Next: keep the manual screen-reader pass on the list, then decide whether a
 formatting check is worth adding now that lint is covered.
+
+## 2026-12-24 — Dependency refresh and form-border contrast
+
+Refreshed the two dev dependencies flagged in the previous session with
+`pnpm update --latest`: `vite` 8.4.4 → 8.4.5 and `@vitejs/plugin-react` 6.3.1 →
+6.4.0. The lockfile also moved transitive `lru-cache` 11.6.3 → 11.6.6,
+`magic-string` 1.5.1 → 1.5.3, `tinybench` 6.2.5 → 6.2.6, `tinyexec` 1.5.1 →
+1.6.0 and `tldts`/`tldts-core` 7.6.9 → 7.6.10. `pnpm outdated` is clear in both
+repositories.
+
+Raised the border of the tariff and period inputs from `--line-strong` to
+`--muted`. The old outline measured 1.97:1 against the paper input fill and
+2.17:1 against the tariff surface, below the 3:1 WCAG 2.2 non-text contrast
+requirement (1.4.11). The new border measures 5.04:1 on paper and 5.55:1 on
+surface; the invalid-state accent border and the focus outlines also exceed
+3:1. Added `src/contrast.test.ts`, which reads the real token and input rule
+and fails if the border token changes or either ratio drops below 3:1.
+
+Verified with frozen lockfiles: dashboard lint clean (21 files, 223 rules),
+typecheck clean, 67 tests passing (66 existing plus the contrast regression),
+build clean at 77.67 kB gzipped JS and 3.58 kB gzipped CSS, with the bundle
+budget gate passing. `accessible-ui` is unchanged and still passes lint (3
+files, 154 rules), typecheck, 6 tests and build. `pnpm audit --audit-level high`
+reports no known vulnerabilities in either repository. Headless Chrome 159
+against the production `?sample=1` build confirmed the computed border on all
+six inputs; axe WCAG 2.0–2.2 A/AA passed 29 rules with no violations; there was
+no horizontal overflow at 1280 or 360 px and no runtime exception.
+
+Next: the manual screen-reader pass is still pending and browser automation does
+not replace it. Review also found that `PeriodComparison` accepts a Previous
+range later than Current despite its "oldest first" copy; that tariff input
+accepts more than the four displayed decimals and large enough to make costs
+infinite; that the Pages workflow deploys without waiting for CI; and that CSV
+kWh values accept radix-prefixed literals such as `0x10`. None of those is
+addressed here.

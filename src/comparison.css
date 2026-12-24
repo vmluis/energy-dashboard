@@ -49,7 +49,7 @@
 .tariff__field input,
 .periods__field input {
   padding: 0.45rem 0.55rem;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--muted);
   border-radius: 2px;
   background: var(--paper);
   color: var(--ink);
