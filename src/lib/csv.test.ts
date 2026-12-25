@@ -99,9 +99,29 @@ describe('parseReadingsCsv', () => {
     ).toThrow(/covers up to 10 years/)
   })
 
-  it('rejects consumption above the supported range', () => {
+  it('rejects consumption above the supported range or too small to represent', () => {
     expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,1000001')).toThrow(
       /Line 2: Consumption above 1,000,000 kWh/,
     )
+    expect(() => parseReadingsCsv('timestamp,kwh\n2025-01-01,1e-399')).toThrow(
+      /Line 2: "1e-399" is too small to represent\./,
+    )
+    expect(parseReadingsCsv('timestamp,kwh\n2025-01-01,0e-399')[0]?.kwh).toBe(0)
+  })
+
+  it('accepts decimal and scientific consumption values', () => {
+    const readings = parseReadingsCsv(
+      ['timestamp,kwh', '2025-01-01,1e3', '2025-01-02,.5', '2025-01-03,5.'].join('\n'),
+    )
+
+    expect(readings.map((reading) => reading.kwh)).toEqual([1000, 0.5, 5])
+  })
+
+  it('rejects radix-prefixed literals that Number would otherwise accept', () => {
+    for (const raw of ['0x10', '0b10', '0o10']) {
+      expect(() => parseReadingsCsv(`timestamp,kwh\n2025-01-01,${raw}`)).toThrow(
+        new RegExp(`Line 2: "${raw}" is not a number\\.`),
+      )
+    }
   })
 })
