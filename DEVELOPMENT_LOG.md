@@ -157,7 +157,7 @@ constant in `App.tsx` is now state, and every view prices from the same model.
   monthly and daily totals.
 
 Verified: `pnpm typecheck` clean, 58 tests passing (40 existing, 18 new across
-the energy, tariff, formatting and UI tests, including the axe audit with the
+ the energy, tariff, formatting and UI tests, including the axe audit with the
 new sections), `pnpm build` clean at 76.92 kB gzipped JS. Headless Chrome at
 1280 and 360 px: no horizontal overflow, no runtime exceptions, and changing
 the tariff through the form updated both the summary cost and the comparison
@@ -295,7 +295,7 @@ to drift.
 
 The format tests moved with the module to the library. The dashboard suite
 keeps the assertions that go through the UI and energy calculations, and the
-axe audit and bundle budget run against the package-backed build. The module
+audit and bundle budget run against the package-backed build. The module
 map and README name the package and the tag.
 
 Verified with the pinned dependency before publishing: `pnpm typecheck` clean,
@@ -391,3 +391,34 @@ accepts more than the four displayed decimals and large enough to make costs
 infinite; that the Pages workflow deploys without waiting for CI; and that CSV
 kWh values accept radix-prefixed literals such as `0x10`. None of those is
 addressed here.
+
+## 2026-12-25 — Validation boundaries for periods, tariff and CSV
+
+The comparison now enforces the order its copy promised: the previous window
+must end before the current window starts. A reversed or overlapping pair is
+rejected with an alert, `previousEnd` and `currentStart` are marked invalid,
+and the last valid table stays on screen. Editing a field after the error
+revalidates the draft and clears the alert once the pair is ordered again. The
+lead text states the rule, and README and architecture record it.
+
+Tariff rates are now decimal input limited to four fractional digits and the
+range 0–10 per unit (kWh or day), with matching `max` attributes on the number
+inputs. Validation rejects a fifth decimal, exponent notation and values above
+the bound instead of silently rounding or accepting a rate that could turn
+costs into `€∞`. With at most four decimals, the rate shown in the note is the
+rate used in calculations.
+
+The CSV kWh parser now checks a decimal/scientific grammar before converting.
+Decimal forms such as `9.4`, `.5`, `5.` and `1e3` still parse, while the
+JavaScript radix literals `0x10`, `0b10` and `0o10` are rejected as
+non-numeric with their line number. A nonzero value that underflows to zero is
+rejected as too small to represent instead of being stored as a reading of 0.
+
+Added unit cases for tariff bounds and precision, CSV grammars, and UI tests
+for reversed and overlapping comparison ranges plus invalid tariff drafts. The
+decimal limit in the tariff pattern is built from `MAX_TARIFF_DECIMALS` so the
+validation and the error message cannot drift. Verified locally: `pnpm lint`
+clean (21 files, 223 rules), `pnpm typecheck` clean, 73 tests passing (67
+existing plus six new: two tariff, two CSV, two UI), `pnpm build` clean at 77.85
+kB gzipped JS and 3.58 kB gzipped CSS, with the bundle-budget and axe audits
+passing. `accessible-ui` is unchanged.
