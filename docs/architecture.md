@@ -12,14 +12,18 @@ from it and the current tariff.
   and moves focus to the loading status, the results or the error alert.
 - `src/lib/csv.ts` parses and validates the file. It returns `Reading[]` or a
   `CsvParseError` carrying the failing line. It also enforces the ten-year range
-  and the per-reading consumption cap.
+  and the per-reading consumption cap, and accepts only decimal or scientific
+  consumption values rather than every string `Number` understands.
 - `src/lib/energy.ts` holds the pure calculations: `summarise`,
   `monthlyTotals`, `dailyTotals`, `lastDays`, `anomalyNotes`, `periodSummary`,
   `defaultPeriods`, `costBreakdown` and the UTC day helpers. It has no React
   dependency.
 - `src/lib/tariff.ts` validates the tariff draft and holds the default rates.
-  The `Intl` formatters live in the `@vmluis/accessible-ui` package, pinned to
-  the `v0.1.0` tag; the dashboard has no local copy.
+  Each rate is a decimal from 0 to 10 per unit with at most four decimal places;
+  the same limit is the input's `max`, and the parse rejects non-decimal
+  notation instead of rounding it. The `Intl` formatters live in the
+  `@vmluis/accessible-ui` package, pinned to the `v0.1.0` tag; the dashboard has
+  no local copy.
 - `src/components/Results.tsx` lays out the summary, tariff editor, daily view,
   period comparison and monthly table. `DailyView` and `DailyChart` render the
   daily section, `PeriodComparison` owns the period drafts, and `TariffEditor`
@@ -40,7 +44,9 @@ Every cost path uses `costBreakdown` so the summary, monthly table, daily view
 and comparison cannot drift apart. Energy is `kWh × rate`; standing charge is
 `calendar days × daily rate`, where calendar days include gaps between the first
 and last reading. Dates are bucketed by UTC day for deterministic results across
-machines and time zones.
+machines and time zones. The period comparison requires the previous window to
+end before the current one starts, so its two columns never overlap; a draft
+that breaks that contract keeps the last valid pair on screen.
 
 ## Accessibility and quality gates
 

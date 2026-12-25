@@ -44,9 +44,13 @@ the data flow.
 - Compares two date ranges side by side: consumption, average per reading day,
   energy cost, standing charge, total cost and days, with absolute and
   percentage changes. The default is the latest 30 days against the 30 before
-  them.
+  them. The previous range must end before the current one starts; an invalid
+  edit keeps the last valid comparison and marks the conflicting fields.
 - Prices every view from an editable tariff (energy rate per kWh and standing
-  charge per day), with a one-click restore of the default rates.
+  charge per day), with a one-click restore of the default rates. Each rate is
+  a decimal from 0 to 10 with up to four decimal places, so the displayed rate
+  is the one used in calculations; drafts outside those limits are rejected
+  without changing the current tariff.
 - Caps a file at 5 MB and a dataset at ten years (3,653 days), rejects a single
   reading above 1,000,000 kWh, and lets a pending import be cancelled.
 - Keeps the file in the tab: no account, no upload, no backend.
@@ -82,7 +86,9 @@ instead of guessed. Timestamps without an offset are read as UTC wall-clock
 values, and days and months are bucketed by that UTC date, so a dataset groups
 the same way on every machine. Files are limited to 5 MB, a dataset may span up
 to ten years (3,653 calendar days), and a single reading above 1,000,000 kWh is
-rejected as unsupported.
+rejected as unsupported. Consumption must use decimal or scientific notation
+(`9.4`, `.5`, `1e3`); JavaScript-style radix literals such as `0x10`, `0b10` and
+`0o10` are rejected as not numeric.
 
 ## Stack
 
