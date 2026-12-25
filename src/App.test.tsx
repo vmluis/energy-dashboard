@@ -319,6 +319,35 @@ describe('App', () => {
     expect(screen.getByText('Estimated cost').nextElementSibling?.textContent).toBe('€8.11')
   })
 
+  it('rejects out-of-range or over-precise tariff drafts and keeps the current cost', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const file = new File(['timestamp,kwh\n2025-01-01,10\n2025-01-02,20\n'], 'readings.csv', {
+      type: 'text/csv',
+    })
+    await user.upload(screen.getByLabelText('Choose a CSV file'), file)
+    await screen.findByRole('heading', { name: 'readings.csv' })
+
+    const energy = screen.getByLabelText<HTMLInputElement>('Energy rate (€ per kWh)')
+    const standing = screen.getByLabelText<HTMLInputElement>('Standing charge (€ per day)')
+    expect(energy.max).toBe('10')
+    expect(standing.max).toBe('10')
+
+    for (const invalid of ['10.0001', '0.12345', '1e1']) {
+      fireEvent.change(energy, { target: { value: invalid } })
+      await user.click(screen.getByRole('button', { name: 'Apply tariff' }))
+
+      const alert = await screen.findByRole('alert')
+      expect(alert.textContent).toBe(
+        'Enter an energy rate from 0 to 10 with up to 4 decimal places.',
+      )
+      expect(energy.getAttribute('aria-invalid')).toBe('true')
+      expect(standing.getAttribute('aria-invalid')).toBeNull()
+      expect(screen.getByText('Estimated cost').nextElementSibling?.textContent).toBe('€8.11')
+    }
+  })
+
   it('validates edited periods before replacing the comparison', async () => {
     const user = userEvent.setup()
     render(<App />)
@@ -373,5 +402,83 @@ describe('App', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
     ).toEqual(['10.0 kWh', '70.0 kWh', '+60.0 kWh (+600.0%)'])
+  })
+
+  it('rejects a reversed or overlapping pair and keeps the last valid comparison', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const file = new File(
+      ['timestamp,kwh\n2025-01-01,10\n2025-01-02,20\n2025-01-03,30\n2025-01-04,40\n'],
+      'four-days.csv',
+      { type: 'text/csv' },
+    )
+    await user.upload(screen.getByLabelText('Choose a CSV file'), file)
+    await screen.findByRole('heading', { name: 'four-days.csv' })
+
+    fireEvent.change(screen.getByLabelText('Previous start'), {
+      target: { value: '2025-01-04' },
+    })
+    fireEvent.change(screen.getByLabelText('Previous end'), {
+      target: { value: '2025-01-04' },
+    })
+    fireEvent.change(screen.getByLabelText('Current start'), {
+      target: { value: '2025-01-03' },
+    })
+    fireEvent.change(screen.getByLabelText('Current end'), {
+      target: { value: '2025-01-03' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Compare' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain(
+      'previous period must end before the current period starts',
+    )
+    expect(screen.getByLabelText('Previous end').getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByLabelText('Current start').getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByLabelText('Previous start').getAttribute('aria-invalid')).toBeNull()
+    const kept = screen.getByRole('table', { name: 'Period comparison' })
+    within(kept).getByRole('columnheader', {
+      name: /Previous period 1 Jan 2025 – 2 Jan 2025/,
+    })
+    within(kept).getByRole('columnheader', {
+      name: /Current period 3 Jan 2025 – 4 Jan 2025/,
+    })
+
+    fireEvent.change(screen.getByLabelText('Previous start'), {
+      target: { value: '2025-01-02' },
+    })
+    fireEvent.change(screen.getByLabelText('Previous end'), {
+      target: { value: '2025-01-02' },
+    })
+    fireEvent.change(screen.getByLabelText('Current start'), {
+      target: { value: '2025-01-03' },
+    })
+    fireEvent.change(screen.getByLabelText('Current end'), {
+      target: { value: '2025-01-04' },
+    })
+    expect(screen.queryByRole('alert')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Compare' }))
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    const updated = screen.getByRole('table', { name: 'Period comparison' })
+    within(updated).getByRole('columnheader', {
+      name: /Previous period 2 Jan 2025 – 2 Jan 2025/,
+    })
+    within(updated).getByRole('columnheader', {
+      name: /Current period 3 Jan 2025 – 4 Jan 2025/,
+    })
+
+    fireEvent.change(screen.getByLabelText('Current start'), {
+      target: { value: '2025-01-02' },
+    })
+    await user.click(screen.getByRole('button', { name: 'Compare' }))
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'previous period must end before the current period starts',
+    )
+    within(screen.getByRole('table', { name: 'Period comparison' })).getByRole('columnheader', {
+      name: /Current period 3 Jan 2025 – 4 Jan 2025/,
+    })
   })
 })
