@@ -118,8 +118,8 @@ export function PeriodComparison({ readings, tariff }: PeriodComparisonProps) {
       <p className="eyebrow">Side by side</p>
       <h3 id="comparison-title">Period comparison</h3>
       <p className="comparison__lead">
-        Pick two ranges, oldest first. Each period is priced with the current tariff and every
-        calendar day it covers.
+        Pick two ranges, oldest first: the previous period must end before the current period
+        starts. Each period is priced with the current tariff and every calendar day it covers.
       </p>
 
       <form className="periods" aria-label="Periods to compare" onSubmit={handleSubmit} noValidate>
@@ -316,6 +316,13 @@ function validatePeriods(draft: PeriodDraft, coverage: PeriodRange): PeriodValid
     return {
       error: 'The previous period does not overlap the imported readings.',
       invalid: ['previousStart', 'previousEnd'],
+    }
+  }
+
+  if (previousEnd >= currentStart) {
+    return {
+      error: 'The previous period must end before the current period starts.',
+      invalid: ['previousEnd', 'currentStart'],
     }
   }
 

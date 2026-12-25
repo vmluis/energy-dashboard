@@ -15,6 +15,7 @@ const KWH_HEADERS = new Set(['kwh', 'consumption', 'energy'])
 const MAX_SPAN_DAYS = 3653
 const MAX_KWH = 1_000_000
 const DAY_MS = 86_400_000
+const DECIMAL_VALUE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/
 
 /**
  * Parse a CSV file of meter readings.
@@ -201,10 +202,15 @@ function parseKwh(raw: string | undefined, delimiter: string, line: number): num
   }
 
   const normalised = delimiter === ';' ? raw.replace(',', '.') : raw
-  const kwh = Number(normalised)
+  const kwh = DECIMAL_VALUE.test(normalised) ? Number(normalised) : Number.NaN
 
   if (!Number.isFinite(kwh)) {
     throw new CsvParseError(`"${raw}" is not a number.`, line)
+  }
+
+  const mantissa = normalised.split(/[eE]/)[0] ?? ''
+  if (kwh === 0 && /[1-9]/.test(mantissa)) {
+    throw new CsvParseError(`"${raw}" is too small to represent.`, line)
   }
 
   if (kwh > MAX_KWH) {

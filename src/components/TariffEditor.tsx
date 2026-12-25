@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { formatRate } from '@vmluis/accessible-ui'
-import { DEFAULT_TARIFF, parseTariff, tariffDraft } from '../lib/tariff'
+import { DEFAULT_TARIFF, MAX_TARIFF_RATE, parseTariff, tariffDraft } from '../lib/tariff'
 import type { TariffDraft, TariffField } from '../lib/tariff'
 import type { Tariff } from '../types'
 
@@ -64,6 +64,7 @@ export function TariffEditor({ tariff, onChange }: TariffEditorProps) {
             type="number"
             inputMode="decimal"
             min="0"
+            max={MAX_TARIFF_RATE}
             step="any"
             required
             value={draft.energyPerKwh}
@@ -85,6 +86,7 @@ export function TariffEditor({ tariff, onChange }: TariffEditorProps) {
             type="number"
             inputMode="decimal"
             min="0"
+            max={MAX_TARIFF_RATE}
             step="any"
             required
             value={draft.standingChargePerDay}
