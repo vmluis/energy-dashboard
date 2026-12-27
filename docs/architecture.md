@@ -63,6 +63,11 @@ JavaScript and 5,000-byte CSS gzipped budgets. Form control borders use
 `--muted` so they reach 3:1 against both adjacent colours; `src/contrast.test.ts`
 checks that rule and those tokens.
 
+CI runs lint, type-checking, tests and the production build through the
+reusable `ci.yml` workflow. The Pages workflow calls it as a verification job
+and its build and deploy jobs cannot run unless that job succeeds. A commit
+that fails any gate cannot replace the hosted demo.
+
 ## Trade-offs and limits
 
 - No backend or persistence: a reload loses the dataset.

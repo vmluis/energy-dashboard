@@ -157,7 +157,7 @@ constant in `App.tsx` is now state, and every view prices from the same model.
   monthly and daily totals.
 
 Verified: `pnpm typecheck` clean, 58 tests passing (40 existing, 18 new across
- the energy, tariff, formatting and UI tests, including the axe audit with the
+the energy, tariff, formatting and UI tests, including the axe audit with the
 new sections), `pnpm build` clean at 76.92 kB gzipped JS. Headless Chrome at
 1280 and 360 px: no horizontal overflow, no runtime exceptions, and changing
 the tariff through the form updated both the summary cost and the comparison
@@ -295,7 +295,7 @@ to drift.
 
 The format tests moved with the module to the library. The dashboard suite
 keeps the assertions that go through the UI and energy calculations, and the
-audit and bundle budget run against the package-backed build. The module
+axe audit and bundle budget run against the package-backed build. The module
 map and README name the package and the tag.
 
 Verified with the pinned dependency before publishing: `pnpm typecheck` clean,
@@ -422,3 +422,28 @@ clean (21 files, 223 rules), `pnpm typecheck` clean, 73 tests passing (67
 existing plus six new: two tariff, two CSV, two UI), `pnpm build` clean at 77.85
 kB gzipped JS and 3.58 kB gzipped CSS, with the bundle-budget and axe audits
 passing. `accessible-ui` is unchanged.
+
+## 2026-12-27 — Pages waits for CI verification
+
+The demo now has to pass the same checks as any other change. `ci.yml` also
+accepts `workflow_call`, and `pages.yml` calls it as a `verify` job. `build`
+needs that job and `deploy` already needs `build`, so a failing lint, type
+check, test (including axe and the bundle budget) or production build stops
+the workflow before an artifact or deployment exists. The gate applies to
+pushes to `main` and to manual dispatches. The check list lives once, in the
+CI workflow, instead of being copied into Pages.
+
+Verified locally before publishing: actionlint 1.7.12 accepts both workflow
+files. The dashboard passes `pnpm install --frozen-lockfile`, `pnpm lint` (21
+files, 223 rules), `pnpm typecheck`, `pnpm test:run` (73 tests across 8 files)
+and `VITE_BASE=/energy-dashboard/ pnpm build`, at 77.85 kB gzipped JS and
+3.58 kB gzipped CSS. `pnpm audit --audit-level high` reports no known
+vulnerabilities. `accessible-ui` is unchanged at `d572cc9` and still passes
+lint (3 files, 154 rules), typecheck, 6 tests, build and the same audit. No
+application source changed.
+
+Also restored two historical transcription slips in this log: the missing
+"axe" in the 2026-12-18 entry and the stray leading space before "the energy"
+in the 2026-12-14 entry. Next: the manual screen-reader pass is still pending,
+and `pnpm outdated` flags dashboard `vite` 8.4.5 → 8.4.6; the library is
+current.

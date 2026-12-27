@@ -123,10 +123,13 @@ pnpm dev
 | `pnpm build` | Type-check and produce a static build in `dist/` |
 
 CI runs the lint check, the type check, the tests and the production build on
-every pull request and on `main`. `pnpm test:run` also builds the production
-bundle into a temporary directory and fails if its gzipped JavaScript exceeds
-80 kB (80,000 bytes) or its gzipped CSS exceeds 5 kB (5,000 bytes); the budgets
-live in [`src/bundle-budget.test.ts`](src/bundle-budget.test.ts).
+every pull request and on `main`. The Pages workflow calls that same workflow
+as its verification job and only builds and deploys the demo after it succeeds,
+both on a push to `main` and on a manual run. `pnpm test:run` also builds the
+production bundle into a temporary directory and fails if its gzipped
+JavaScript exceeds 80 kB (80,000 bytes) or its gzipped CSS exceeds 5 kB
+(5,000 bytes); the budgets live in
+[`src/bundle-budget.test.ts`](src/bundle-budget.test.ts).
 
 ## Accessibility
 
