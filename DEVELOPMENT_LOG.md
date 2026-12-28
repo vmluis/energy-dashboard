@@ -447,3 +447,36 @@ Also restored two historical transcription slips in this log: the missing
 in the 2026-12-14 entry. Next: the manual screen-reader pass is still pending,
 and `pnpm outdated` flags dashboard `vite` 8.4.5 → 8.4.6; the library is
 current.
+
+## 2026-12-28 — Vite patch refresh and pnpm version pinned
+
+`pnpm update --latest vite` refreshed the one stale direct dependency:
+`vite` `^8.4.5` → `^8.4.6`. The re-resolved lockfile moved transitive
+`rolldown` 1.5.1 → 1.6.0 and `@oxc-project/types` 0.163.0 → 0.164.0. No
+application source changed, and `pnpm outdated` is now clear.
+
+`package.json` now declares `"packageManager": "pnpm@12.11.2"`, the version
+previously repeated in the workflow files and documented in the README. The
+`pnpm/action-setup` steps in `ci.yml` and `pages.yml` now omit `version` and
+read the manifest, so there is one place to update. pnpm recorded itself under
+`packageManagerDependencies` in the lockfile, with its optional platform
+binaries; no application dependency was added.
+
+Before deciding on formatting, Prettier 3.10.3 was run from a temporary install
+with `--no-semi --single-quote` to match the existing style. The library sources
+pass, but 20 dashboard files would change; adding a formatter gate would mean a
+broad rewrite unrelated to this maintenance, so no dependency or check was
+added.
+
+Verified from the frozen lockfile on the final tree: `pnpm lint` clean (21
+files, 223 rules), `pnpm typecheck` clean, 73 tests passing across 8 files
+(including axe, contrast and the bundle budget) and the production build with
+`VITE_BASE=/energy-dashboard/` clean under Vite 8.4.6 at 78.04 kB gzipped JS
+and 3.58 kB gzipped CSS. `pnpm audit --audit-level high` reports no known
+vulnerabilities. actionlint 1.7.12 accepts both workflows, and a fresh copy
+installed from the frozen lockfile passed every gate. Headless Chrome 159
+rendered the local production `?sample=1` demo with 365 readings, 3,969.6 kWh
+and €1,106.56 estimated cost.
+
+Next: the manual screen-reader pass is still pending; the formatting check is
+not worth adding while the dashboard would need a repository-wide reformat.

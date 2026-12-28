@@ -106,7 +106,7 @@ The `Intl` formatting helpers come from
 
 ## Development
 
-Requires Node 22 and pnpm 12.
+Requires Node 22 and pnpm 12.11.2, declared in `packageManager`.
 
 ```sh
 pnpm install
