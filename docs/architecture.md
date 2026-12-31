@@ -24,6 +24,13 @@ from it and the current tariff.
   notation instead of rounding it. The `Intl` formatters live in the
   `@vmluis/accessible-ui` package, pinned to the `v0.1.0` tag; the dashboard has
   no local copy.
+- `src/lib/report.ts` formats the monthly totals or a supplied daily window as
+  CSV reports with consumption, energy and standing costs, total cost and a
+  `TOTAL` row. Costs and quantities are plain decimals at calculation precision
+  (normalised to fourteen significant digits), not rounded currency strings, so
+  spreadsheet sums reconcile with the exported total. `src/lib/download.ts`
+  wraps a generated text string in a Blob, clicks a temporary download link and
+  revokes its object URL; no request leaves the browser.
 - `src/components/Results.tsx` lays out the summary, tariff editor, daily view,
   period comparison and monthly table. `DailyView` and `DailyChart` render the
   daily section, `PeriodComparison` owns the period drafts, and `TariffEditor`
@@ -47,6 +54,13 @@ and last reading. Dates are bucketed by UTC day for deterministic results across
 machines and time zones. The period comparison requires the previous window to
 end before the current one starts, so its two columns never overlap; a draft
 that breaks that contract keeps the last valid pair on screen.
+
+CSV reports are generated on click from those same derived rows: the monthly
+button uses all months and the dataset summary, while the daily button uses the
+days in the selected range. Re-pricing with a new tariff therefore changes the
+next download without rebuilding the readings. A missing day or month exports
+zero readings and consumption plus its standing charge, which keeps it distinct
+from a measured zero in a spreadsheet.
 
 ## Accessibility and quality gates
 
@@ -78,5 +92,9 @@ that fails any gate cannot replace the hosted demo.
   of hanging the tab.
 - Only one dataset is loaded at a time; comparing periods means two date ranges
   inside that dataset.
+- Exported CSV files are reports, not a backup format: they contain derived
+  costs and a total row, and the importer still accepts only the two-column
+  readings format. Their numeric cells use calculation precision rather than
+  display rounding, so a spreadsheet may show more decimals than the dashboard.
 - The sample year is generated in code and also shipped as a downloadable CSV,
   so the demo and the importer exercise the same format.

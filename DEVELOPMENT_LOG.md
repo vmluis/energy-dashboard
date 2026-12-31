@@ -480,3 +480,66 @@ and €1,106.56 estimated cost.
 
 Next: the manual screen-reader pass is still pending; the formatting check is
 not worth adding while the dashboard would need a repository-wide reformat.
+
+## 2026-12-31 — CSV reports for monthly and daily results
+
+The dashboard can now export the tables it computes. `Download monthly CSV` in
+the monthly section writes `energy-monthly.csv` with one row per elapsed
+calendar month and a dataset `TOTAL`; `Download daily CSV` beside the daily
+disclosure writes `energy-daily.csv` with one row per day in the selected
+7/30/90-day or full-range window and a window `TOTAL`. Every row carries
+consumption, energy cost, standing charge and total cost. Monthly rows also
+include days and days with readings; daily rows include the number of readings.
+A month or day without readings keeps zero consumption and its standing charge,
+and its zero count distinguishes it from a measured zero.
+
+Costs are plain euro decimals at calculation precision, normalised to fourteen
+significant digits, rather than currency-rounded strings. That choice came from
+reconciling real downloads: the first version wrote cents per row, so 30 days
+of a €0.328 standing charge became 30 × €0.33 = €9.90 while the total stayed
+€9.84. Keeping calculation precision makes every numeric column reconcile with
+the exported total and still removes binary floating-point tails such as
+`3969.599999999998`. The trade-off is that a spreadsheet can display more
+decimals than the dashboard's currency and kWh formatters.
+
+`src/lib/report.ts` contains the pure CSV formatters and filename constants;
+`src/lib/download.ts` creates the Blob and a temporary download link, clicks it
+and revokes the object URL. Both exports are generated on click from the
+current derived rows, so a tariff change re-prices the next download and the
+daily file follows the selected range. No dependency, manifest or lockfile
+changed. The daily download sits at the top right of its disclosure on desktop
+and mobile; the summary reserves space for it so opening a 365-row table never
+pushes the action away or overlaps its label.
+
+Verified on the final tree:
+
+- `pnpm install --frozen-lockfile` confirmed the lockfile against the
+  supply-chain policy; `pnpm lint` is clean (25 files, 223 rules), `pnpm
+  typecheck` is clean and `pnpm test:run` passes 82 tests across 10 files (nine
+  new: six formatter cases, one download lifecycle, two UI integration cases),
+  including axe and the bundle budget.
+- Production build with `VITE_BASE=/energy-dashboard/` passes. Vite reports
+  78.53 kB gzipped JavaScript and 3.63 kB gzipped CSS; Node's default gzip sums
+  the emitted assets to 77,704 bytes of JavaScript and 3,615 bytes of CSS,
+  inside the 80,000 and 5,000 byte budgets. `pnpm audit --audit-level high`
+  reports no known vulnerabilities.
+- Headless Chrome 159 against that production build, served under its Pages
+  base, downloaded both files through real mouse clicks. The default monthly
+  report has 12 month rows plus `TOTAL` totalling 3,969.6 kWh, €986.84256 energy,
+  €119.72 standing and €1,106.56256 overall; the default daily report has 30
+  day rows plus its total. After applying 0.25 €/kWh and 1 €/day in the form,
+  the dashboard showed €1,357.40 and fresh downloads repriced to €992.40 energy,
+  €365 standing and €1,357.40 overall. Selecting the full daily range produced
+  365 day rows plus `TOTAL`. All four downloaded files used CRLF, every row had
+  the expected column count and every numeric column summed to its total row
+  (largest floating-point difference about 2.3e-12).
+- Axe with the WCAG 2.0–2.2 A/AA tags, colour contrast included, found zero
+  violations on the final desktop and mobile layouts. At 360 px the daily
+  button stayed visible and separate from the summary with the disclosure both
+  closed and open; at 320 px it did not overlap or cause horizontal overflow.
+  There were no console or runtime errors. `accessible-ui` was unchanged at
+  `89a865b`.
+
+Next: the manual real-screen-reader pass is still pending; automated axe and
+layout checks do not replace it. The CSV exports are reports, not a format the
+importer accepts back.

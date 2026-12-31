@@ -237,6 +237,7 @@
 }
 
 .daily-table {
+  position: relative;
   margin-top: 1.4rem;
   padding-top: 0.9rem;
   border-top: 1px solid var(--line);
@@ -244,6 +245,7 @@
 }
 
 .daily-table summary {
+  padding-right: 9.5rem;
   color: var(--ink-soft);
   font-weight: 600;
   cursor: pointer;
@@ -253,8 +255,30 @@
   color: var(--accent);
 }
 
+.daily-table > .button--ghost {
+  position: absolute;
+  top: 0.72rem;
+  right: 0;
+  margin-left: 0;
+  padding-inline: 0;
+  padding-block: 0.3rem;
+}
+
 .daily-table .table-wrap {
   margin-top: 1rem;
+}
+
+.monthly__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.monthly__header .button--ghost {
+  margin-left: 0;
+  padding-block: 0.3rem;
 }
 
 .monthly {

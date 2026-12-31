@@ -7,7 +7,9 @@ import {
   formatNumber,
   formatRate,
 } from '@vmluis/accessible-ui'
+import { downloadCsv } from '../lib/download'
 import { monthlyTotals, summarise } from '../lib/energy'
+import { MONTHLY_CSV_FILENAME, monthlyReportCsv } from '../lib/report'
 import type { Reading, Tariff } from '../types'
 import { DailyView } from './DailyView'
 import { PeriodComparison } from './PeriodComparison'
@@ -98,6 +100,15 @@ export function Results({
             <p className="eyebrow">Calendar view</p>
             <h3 id="monthly-title">Monthly totals</h3>
           </div>
+          <button
+            type="button"
+            className="button button--ghost"
+            onClick={() =>
+              downloadCsv(MONTHLY_CSV_FILENAME, monthlyReportCsv(months, summary, tariff))
+            }
+          >
+            Download monthly CSV
+          </button>
         </div>
 
         <div className="table-wrap" role="region" aria-label="Monthly totals table" tabIndex={0}>

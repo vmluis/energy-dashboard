@@ -7,7 +7,9 @@ import {
   formatNumber,
   formatPercent,
 } from '@vmluis/accessible-ui'
+import { downloadCsv } from '../lib/download'
 import { anomalyNotes, dailyTotals, dayNumber, lastDays } from '../lib/energy'
+import { DAILY_CSV_FILENAME, dailyReportCsv } from '../lib/report'
 import type { Reading, Tariff } from '../types'
 import { DailyChart } from './DailyChart'
 
@@ -134,47 +136,56 @@ export function DailyView({ readings, tariff }: DailyViewProps) {
         )}
       </section>
 
-      <details className="daily-table">
-        <summary>Daily values ({formatNumber(windowDays.length)} rows)</summary>
-        <div className="table-wrap" role="region" aria-label="Daily values table" tabIndex={0}>
-          <table>
-            <caption className="visually-hidden">Daily values</caption>
-            <thead>
-              <tr>
-                <th scope="col">Day</th>
-                <th scope="col" className="numeric">
-                  Consumption
-                </th>
-                <th scope="col" className="numeric">
-                  Cost
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {windowDays.map((day) => (
-                <tr key={day.day}>
-                  <th scope="row">{formatDate(day.date)}</th>
-                  <td className="numeric">
-                    {day.readings === 0 ? (
-                      <span className="table__empty">No readings</span>
-                    ) : (
-                      formatKwh(day.kwh)
-                    )}
-                  </td>
-                  <td className="numeric">{formatCurrency(day.cost)}</td>
+      <div className="daily-table">
+        <details>
+          <summary>Daily values ({formatNumber(windowDays.length)} rows)</summary>
+          <div className="table-wrap" role="region" aria-label="Daily values table" tabIndex={0}>
+            <table>
+              <caption className="visually-hidden">Daily values</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col" className="numeric">
+                    Consumption
+                  </th>
+                  <th scope="col" className="numeric">
+                    Cost
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">Total</th>
-                <td className="numeric">{formatKwh(totalKwh)}</td>
-                <td className="numeric">{formatCurrency(totalCost)}</td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      </details>
+              </thead>
+              <tbody>
+                {windowDays.map((day) => (
+                  <tr key={day.day}>
+                    <th scope="row">{formatDate(day.date)}</th>
+                    <td className="numeric">
+                      {day.readings === 0 ? (
+                        <span className="table__empty">No readings</span>
+                      ) : (
+                        formatKwh(day.kwh)
+                      )}
+                    </td>
+                    <td className="numeric">{formatCurrency(day.cost)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Total</th>
+                  <td className="numeric">{formatKwh(totalKwh)}</td>
+                  <td className="numeric">{formatCurrency(totalCost)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </details>
+        <button
+          type="button"
+          className="button button--ghost"
+          onClick={() => downloadCsv(DAILY_CSV_FILENAME, dailyReportCsv(windowDays, tariff))}
+        >
+          Download daily CSV
+        </button>
+      </div>
 
       {readingDays < windowDays.length && (
         <p className="daily__note">

@@ -1,7 +1,32 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(URL, 'createObjectURL')
+  Reflect.deleteProperty(URL, 'revokeObjectURL')
+})
+
+function stubDownloads(): { filename: string; blob: Blob }[] {
+  const saved: { filename: string; blob: Blob }[] = []
+  const blobs = new Map<string, Blob>()
+  URL.createObjectURL = vi.fn<(blob: Blob) => string>((blob) => {
+    const url = `blob:report-${blobs.size + 1}`
+    blobs.set(url, blob)
+    return url
+  })
+  URL.revokeObjectURL = vi.fn<(url: string) => void>()
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    const blob = blobs.get(this.href)
+    if (blob !== undefined) saved.push({ filename: this.download, blob })
+  })
+  return saved
+}
 
 describe('App', () => {
   it('starts with the import controls', () => {
@@ -50,6 +75,62 @@ describe('App', () => {
 
     const table = screen.getByRole('table', { name: 'Daily values' })
     expect(within(table).getAllByRole('row')).toHaveLength(367)
+  })
+
+  it('downloads the monthly report with the dataset totals', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Load a sample year' }))
+    await screen.findByRole('heading', { name: 'Sample year 2025' })
+
+    const saved = stubDownloads()
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: 'Download monthly CSV' }))
+    vi.runAllTimers()
+
+    expect(saved).toHaveLength(1)
+    expect(saved[0]?.filename).toBe('energy-monthly.csv')
+    expect(saved[0]?.blob.type).toBe('text/csv;charset=utf-8')
+    const csv = await saved[0]?.blob.text()
+    expect(csv).toContain(
+      'month,days,days_with_readings,consumption_kwh,energy_cost_eur,standing_charge_eur,total_cost_eur\r\n',
+    )
+    expect(csv).toContain('2025-01,')
+    expect(csv).toContain('TOTAL,365,365,3969.6,986.84256,119.72,1106.56256\r\n')
+  })
+
+  it('downloads the daily report for the selected range', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'Load a sample year' }))
+    await screen.findByRole('heading', { name: 'Sample year 2025' })
+
+    const saved = stubDownloads()
+    vi.useFakeTimers()
+    const download = screen.getByRole('button', { name: 'Download daily CSV' })
+    fireEvent.click(download)
+    vi.runAllTimers()
+
+    expect(saved[0]?.filename).toBe('energy-daily.csv')
+    const last30 = await saved[0]?.blob.text()
+    expect(last30).toContain(
+      'date,readings,consumption_kwh,energy_cost_eur,standing_charge_eur,total_cost_eur\r\n2025-12-02,',
+    )
+    expect(last30?.trimEnd().split('\r\n')).toHaveLength(32)
+
+    fireEvent.click(screen.getByLabelText('Full range'))
+    fireEvent.click(download)
+    vi.runAllTimers()
+
+    expect(saved[1]?.filename).toBe('energy-daily.csv')
+    const fullView = await saved[1]?.blob.text()
+    expect(fullView).toContain(
+      'date,readings,consumption_kwh,energy_cost_eur,standing_charge_eur,total_cost_eur\r\n2025-01-01,',
+    )
+    expect(fullView?.trimEnd().split('\r\n')).toHaveLength(367)
+    expect(fullView).toContain('TOTAL,365,3969.6,986.84256,119.72,1106.56256\r\n')
   })
 
   it('returns to the import step when the dataset is cleared', async () => {

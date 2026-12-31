@@ -8,7 +8,8 @@ afternoon consumption doubled.
 This is a client-side dashboard for that data. Import a CSV of meter readings
 and it validates the file line by line, summarises consumption and estimated
 cost by month, and breaks the same data down day by day with a chart and a
-table. Two periods can be compared side by side, and the tariff is editable.
+table. Two periods can be compared side by side, the tariff is editable, and
+the monthly summary or selected daily window can be downloaded as a CSV report.
 
 [Live demo](https://vmluis.github.io/energy-dashboard/?sample=1) ·
 [Sample CSV](https://vmluis.github.io/energy-dashboard/sample-year-2025.csv) ·
@@ -20,9 +21,9 @@ table. Two periods can be compared side by side, and the tariff is editable.
 ## Status
 
 MVP (`v1.0.0`). Import, validation, the monthly summary, the daily view, period
-comparison, the editable tariff, anomaly notes, the accessibility audit and the
-bundle budget are in place. The [development log](DEVELOPMENT_LOG.md) records
-decisions and what comes after, [ADR 0001](docs/adr/0001-chart-layer.md)
+comparison, the editable tariff, anomaly notes, CSV reports, the accessibility
+audit and the bundle budget are in place. The [development log](DEVELOPMENT_LOG.md)
+records decisions and what comes after, [ADR 0001](docs/adr/0001-chart-layer.md)
 explains why the chart is drawn by hand instead of pulling in a charting
 library, and [docs/architecture.md](docs/architecture.md) maps the modules and
 the data flow.
@@ -51,6 +52,14 @@ the data flow.
   a decimal from 0 to 10 with up to four decimal places, so the displayed rate
   is the one used in calculations; drafts outside those limits are rejected
   without changing the current tariff.
+- Exports CSV reports in the browser: `Download monthly CSV` covers every
+  calendar month with days, days with readings, consumption, energy cost,
+  standing charge and total cost; `Download daily CSV` covers every day in the
+  selected 7/30/90-day or full daily window with readings, consumption and the
+  same cost breakdown. Both end in a `TOTAL` row. Costs are plain euro decimals
+  at calculation precision rather than rounded currency strings, so the rows
+  reconcile with the total. A `readings` or `days_with_readings` value of zero
+  marks a gap, which still carries the standing charge.
 - Caps a file at 5 MB and a dataset at ten years (3,653 days), rejects a single
   reading above 1,000,000 kWh, and lets a pending import be cancelled.
 - Keeps the file in the tab: no account, no upload, no backend.
@@ -143,7 +152,8 @@ tables are real tables with row and column headers, and their scrollable regions
 are focusable. The tariff editor and the period controls are labelled forms; an
 invalid draft keeps the previous values and announces the error, and a valid
 change is confirmed in a polite status region. A pending import can be
-cancelled and returns focus to the file picker.
+cancelled and returns focus to the file picker. The two CSV export controls are
+named native buttons placed beside their tables.
 
 `pnpm test:run` also audits the import screen, the loaded dashboard and a failed
 import with axe against the WCAG 2.2 A/AA rules. Colour contrast is not part of
